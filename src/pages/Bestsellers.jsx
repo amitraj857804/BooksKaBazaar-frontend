@@ -7,6 +7,7 @@ import { publicApi } from "../services/public/publicApi";
 import { useCart } from "../hooks/useCart";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import SafeImage from "../components/common/SafeImage";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 
@@ -139,10 +140,9 @@ const HeroCarousel = ({ books, isLoading }) => {
             {isLoading ? (
               <div className="w-full h-full animate-pulse" style={{ background: "#e8e2d9" }} />
             ) : (
-              <img
+              <SafeImage
                 src={book?.imageURL}
                 alt={book?.title}
-                onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=800&h=600&fit=crop"; }}
                 className="w-full h-full object-cover object-center"
               />
             )}
@@ -212,7 +212,7 @@ const Bestsellers = () => {
           price: parseFloat(book.price) || 0,
           imageURL: book.imageFileName
             ? `${API_BASE_URL}/public/books/${book.bookId || book.id}/image`
-            : book.imageURL || "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+            : book.imageURL || "",
           badge: book.category || book.badge || null,
           isbn: book.isbn,
           description: book.description,

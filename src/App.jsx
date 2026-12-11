@@ -32,6 +32,7 @@ import CancellationPolicy from "./pages/policies/CancellationPolicy";
 import PaymentPolicy from "./pages/policies/PaymentPolicy";
 import GrievancePolicy from "./pages/policies/GrievancePolicy";
 import ScrollToTop from "./components/common/ScrollToTop";
+import CookieBanner from "./components/common/CookieBanner";
 import SellerLanding from "./pages/seller/SellerLanding";
 import { AuthProvider } from "./context/AuthContext";
 import { FlyToCartProvider } from "./context/FlyToCartContext";
@@ -402,6 +403,7 @@ function App() {
                   }
                 />
               </Routes>
+              <CookieBanner />
             </Router>
           </SuperAdminProvider>
         </AuthProvider>

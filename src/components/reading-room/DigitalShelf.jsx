@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { BookOpen, RefreshCw, Play, CheckCircle, Clock, Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import SafeImage from "../common/SafeImage";
 
 const MOCK_PASS = {
   name: "Gold Monthly Pass",
@@ -130,8 +131,7 @@ const DigitalShelf = ({ hasActivePass = true, onOpenReader }) => {
                 className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm hover:shadow-md transition-shadow flex gap-3"
               >
                 <div className="w-14 h-20 rounded-lg overflow-hidden shrink-0 shadow-sm">
-                  <img src={book.cover} alt={book.title} className="w-full h-full object-cover"
-                    onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=120&h=180&fit=crop"; }} />
+                  <SafeImage src={book.cover} alt={book.title} className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div>

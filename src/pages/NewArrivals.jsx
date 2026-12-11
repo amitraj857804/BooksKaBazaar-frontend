@@ -6,6 +6,7 @@ import { BookGrid } from "../components/products";
 import { publicApi } from "../services/public/publicApi";
 import { useCart } from "../hooks/useCart";
 import { useNavigate } from "react-router-dom";
+import SafeImage from "../components/common/SafeImage";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 
@@ -37,10 +38,9 @@ const ArrivalCard = ({ book, index, total }) => {
           boxShadow: "0 20px 50px rgba(0,0,0,0.18), 0 4px 12px rgba(0,0,0,0.1)",
         }}
       >
-        <img
+        <SafeImage
           src={book.imageURL}
           alt={book.title}
-          onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=300&h=450&fit=crop"; }}
           className="w-full h-full object-cover"
         />
         {/* Gradient overlay */}
@@ -98,7 +98,7 @@ const NewArrivals = () => {
           price: parseFloat(book.price) || 0,
           imageURL: book.imageFileName
             ? `${API_BASE_URL}/public/books/${book.bookId || book.id}/image`
-            : book.imageURL || "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+            : book.imageURL || "",
           badge: book.category || book.badge || null,
           isbn: book.isbn,
           description: book.description,

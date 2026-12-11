@@ -723,7 +723,7 @@ const Carousel = ({ isLoading = false }) => {
   return (
     <div className="w-full bg-white">
       <div
-        className="w-full relative overflow-hidden h-[180px] sm:h-[240px] md:h-[280px] lg:h-[300px] group/carousel border-b border-gray-100 "
+        className="w-full relative overflow-hidden  h-[180px] sm:h-[260px] md:h-[300px] lg:h-[320px] group/carousel border-b border-gray-100 "
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -739,7 +739,7 @@ const Carousel = ({ isLoading = false }) => {
             style={{ background: slide.bg }}
           >
             {/* Inner layout */}
-            <div className="absolute inset-0 flex items-center px-5 sm:px-8 lg:px-14 ">
+            <div className="absolute inset-0 flex items-center px-5  sm:px-8 lg:px-14 ">
               <div className="w-full max-w-7xl mx-auto flex items-center justify-between">
 
                 {/* ── LEFT: Text content ── */}

@@ -4,6 +4,7 @@ import { Calendar, Clock, ChevronRight, Search, TrendingUp, Feather } from "luci
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
+import SafeImage from "../components/common/SafeImage";
 
 export const BLOG_POSTS = [
   {
@@ -50,7 +51,7 @@ export const BLOG_POSTS = [
     coverImage: "https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=1200&h=600&fit=crop",
     featured: false,
     embeddedBooks: [
-      { id: 3, title: "The Room on the Roof", author: "Ruskin Bond", price: 299, rating: 4.5, category: "Fiction", imageURL: "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop" },
+      { id: 3, title: "The Room on the Roof", author: "Ruskin Bond", price: 299, rating: 4.5, category: "Fiction", imageURL: "" },
     ],
   },
   {
@@ -110,10 +111,9 @@ const BlogCard = ({ post, index }) => {
       className="group bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-all cursor-pointer"
     >
       <div className="h-44 overflow-hidden bg-gray-100">
-        <img
+        <SafeImage
           src={post.coverImage} alt={post.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=600&h=300&fit=crop"; }}
         />
       </div>
       <div className="p-5">

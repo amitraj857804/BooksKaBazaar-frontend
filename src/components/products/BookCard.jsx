@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useRef, useState } from "react";
-import { ShoppingCart, Heart } from "lucide-react";
+import { ShoppingCart, Heart, ArrowDown, Truck } from "lucide-react";
 import { useFlyToCart } from "../../hooks/useFlyToCart";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -8,6 +8,7 @@ import { addToBookshelf, removeFromBookshelf } from "../../store/bookshelfSlice"
 import { useAuth } from "../../context/AuthContext";
 import { wishlistApi } from "../../services/user/wishlistApi";
 import { useCart } from "../../hooks/useCart";
+import SafeImage from "../common/SafeImage";
 
 /**
  * BookCard — uniform card used across Home strips, BookGrid, search results, etc.
@@ -28,12 +29,12 @@ const BookCard = ({ book, onAddToCart, badge, badgeColor = "#E31E2E" }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user, openAuthModal } = useAuth();
-  const { cartItems, addToCart } = useCart();
+  const { cartItems, addToCart, updateQty, removeItemFromCart } = useCart();
 
   const [particles, setParticles] = useState([]);
   const { bookshelfItems } = useSelector((state) => state.bookshelf);
-  const isInWishlist = bookshelfItems.some((item) => item.id === book.id);
-  const isInCart = cartItems.some((item) => item.id === book.id);
+  const isInWishlist = bookshelfItems.some((item) => String(item.id) === String(book.id));
+  const cartItem = cartItems.find((item) => String(item.id) === String(book.id));
 
   // ── Pricing ────────────────────────────────────────────────────────────────
   const currentPrice = parseFloat(price) || 0;
@@ -84,12 +85,28 @@ const BookCard = ({ book, onAddToCart, badge, badgeColor = "#E31E2E" }) => {
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (isInCart) {
-      navigate("/cart");
-    } else {
+    if (!cartItem) {
       handleFlyToCart(book, buttonRef.current);
       addToCart(book);
     }
+  };
+
+  const handleDecreaseQty = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!cartItem) return;
+    if (cartItem.quantity <= 1) {
+      removeItemFromCart(cartItem);
+    } else {
+      updateQty(cartItem, cartItem.quantity - 1);
+    }
+  };
+
+  const handleIncreaseQty = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!cartItem) return;
+    updateQty(cartItem, cartItem.quantity + 1);
   };
 
   const handleCardClick = () => {
@@ -102,29 +119,32 @@ const BookCard = ({ book, onAddToCart, badge, badgeColor = "#E31E2E" }) => {
       whileHover={{ y: -3 }}
       transition={{ type: "spring", stiffness: 300, damping: 18 }}
       onClick={handleCardClick}
-      className="flex-shrink-0 w-[160px] sm:w-[175px] cursor-pointer group flex flex-col bg-white  rounded-xl  transition-shadow duration-200"
+      className="flex-shrink-0 w-[140px] sm:w-[140px] cursor-pointer group flex flex-col bg-white  rounded-xl  transition-shadow duration-200"
     >
       {/* ── Cover ── */}
-      <div className="relative w-full h-[200px] sm:h-[200px] rounded-t-xl flex items-center justify-center px-5 overflow-hidden bg-white">
-        <img
+      <div className="relative w-full h-[200px] sm:h-[200px] pb-2 px-2 rounded-t-xl flex items-center justify-center  overflow-hidden bg-white">
+        <SafeImage
           src={imageURL}
           alt={title}
-          onError={(e) => {
-            e.target.onerror = null;
-            e.target.src =
-              "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=300&h=450&fit=crop";
-          }}
-          className="h-[90%] w-full object-contain transition-transform duration-500 group-hover:scale-105"
+          className="h-[100%] w-full object-fill transition-transform duration-500 group-hover:scale-105"
+          fallbackClassName="h-[100%] w-full rounded-lg"
           style={{ boxShadow: "0px 0px 0px 0px rgba(0,0,0,0.18)" }}
         />
 
         {/* Badge — top-left */}
-        {resolvedBadge && (
+        {/* {resolvedBadge && (
           <span
             className="absolute top-2 left-2 px-1.5 py-0.5 text-white text-[8px] font-black uppercase tracking-wider rounded shadow-sm z-10"
             style={{ background: badgeColor }}
           >
             {resolvedBadge}
+          </span>
+        )} */}
+
+        {/* Format Badge — bottom-left (e.g. PDF, Used) */}
+        {book.formatBadge && (
+          <span className="absolute bottom-3 left-3 px-1.5 py-0.5 bg-[#E31E2E] text-white text-[9px] font-bold tracking-wide rounded shadow-sm z-10">
+            {book.formatBadge}
           </span>
         )}
 
@@ -133,7 +153,10 @@ const BookCard = ({ book, onAddToCart, badge, badgeColor = "#E31E2E" }) => {
       {/* ── Info ── */}
       <div className="flex flex-col flex-1 px-2.5  pb-2.5 ">
         {/* Title */}
-        <p className="text-[13px] sm:text-[13px] font-bold text-gray-900 line-clamp-2 leading-snug group-hover:text-[#E31E2E] transition-colors">
+        <p
+          title={title}
+          className="text-[13px] sm:text-[13px] font-bold text-gray-900 truncate leading-snug group-hover:text-[#E31E2E] transition-colors"
+        >
           {title}
         </p>
 
@@ -141,23 +164,32 @@ const BookCard = ({ book, onAddToCart, badge, badgeColor = "#E31E2E" }) => {
         <p className="text-[12px] text-gray-500 font-medium truncate">{author}</p>
 
         {/* Sold by */}
-        <p className="text-[12px] text-gray-400 truncate">Sold by <span className="font-semibold text-gray-500">Books Ka Bazaar</span></p>
-
+        <p className="text-[10px] text-green-700 font-extrabold uppercase tracking-wider mt-2 -mb-0.5">BEST PRICE</p>
         {/* Pricing */}
         <div className="flex items-baseline gap-1.5 mt-1">
           <span className="text-[15px] font-black text-gray-900">₹{currentPrice.toFixed(0)}</span>
           {originalPrice > currentPrice && (
             <>
               <span className="text-[13px] font-medium text-gray-400 line-through">₹{originalPrice}</span>
-              <span className="text-[13px] font-bold text-[#E31E2E]">({discountPct}%)</span>
+              <span className="text-[13px] font-bold text-green-700">({discountPct}%)</span>
             </>
           )}
         </div>
 
         {/* Delivery */}
-        <p className="text-[12px] text-gray-400 mt-0.5">
-          Delivery by <span className="font-medium text-gray-600">{deliveryDate}</span>
-        </p>
+        {book.isEbook ? (
+          <p className="text-[11px] text-green-700 font-semibold flex items-center gap-1 mt-0.5">
+            <ArrowDown size={11} className="stroke-[2.5]" /> Instant download
+          </p>
+        ) : book.isStandardDelivery ? (
+          <p className="text-[11px] text-gray-500 font-medium flex items-center gap-1 mt-0.5">
+            <Truck size={11} className="text-gray-400" /> Standard Delivery
+          </p>
+        ) : (
+          <p className="text-[11px] text-gray-500 font-medium flex items-center gap-1 mt-0.5">
+            <span className="text-amber-500 text-[12px]">⚡</span> Instant Delivery
+          </p>
+        )}
 
         {/* ── Action row: heart + Add to Cart ── */}
         <div className="flex items-center gap-1.5 mt-2">
@@ -196,16 +228,46 @@ const BookCard = ({ book, onAddToCart, badge, badgeColor = "#E31E2E" }) => {
             </AnimatePresence>
           </motion.button>
 
-          {/* Add to Cart button */}
-          <motion.button
-            ref={buttonRef}
-            onClick={handleAddToCart}
-            whileTap={{ scale: 0.96 }}
-            className="flex-1 h-8 rounded-lg bg-[#E31E2E] hover:bg-red-700 text-white text-[10px] font-black flex items-center justify-center gap-1 transition-colors cursor-pointer shadow-sm"
-          >
-            <ShoppingCart size={10} />
-            {isInCart ? "Go to Cart" : "Add to Cart"}
-          </motion.button>
+          {/* Add to Cart / Quantity Stepper */}
+          {cartItem ? (
+            <div
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              className="flex-1 h-8 rounded-lg bg-[#E31E2E] text-white text-[12px] font-black flex items-center justify-between px-1.5 shadow-sm select-none"
+            >
+              <button
+                type="button"
+                onClick={handleDecreaseQty}
+                aria-label="Decrease quantity"
+                className="w-6 h-6 rounded flex items-center justify-center hover:bg-red-700 transition-colors cursor-pointer text-sm font-black"
+              >
+                -
+              </button>
+              <span className="text-[12px] font-black text-center min-w-[16px]">
+                {cartItem.quantity}
+              </span>
+              <button
+                type="button"
+                onClick={handleIncreaseQty}
+                aria-label="Increase quantity"
+                className="w-6 h-6 rounded flex items-center justify-center hover:bg-red-700 transition-colors cursor-pointer text-sm font-black"
+              >
+                +
+              </button>
+            </div>
+          ) : (
+            <motion.button
+              ref={buttonRef}
+              onClick={handleAddToCart}
+              whileTap={{ scale: 0.96 }}
+              className="flex-1 h-8 rounded-lg bg-[#E31E2E] hover:bg-red-700 text-white text-[12px] font-black flex items-center justify-center gap-1 transition-colors cursor-pointer shadow-sm"
+            >
+              <ShoppingCart size={14} />
+              Add
+            </motion.button>
+          )}
         </div>
       </div>
     </motion.div>

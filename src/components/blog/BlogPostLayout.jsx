@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Calendar, Clock, User, ArrowLeft, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ReadingRoomTeaser from "./ReadingRoomTeaser";
+import SafeImage from "../common/SafeImage";
 
 /**
  * BlogPostLayout
@@ -23,14 +24,10 @@ const BlogPostLayout = ({ post, children }) => {
     <article className="bg-white min-h-screen">
       {/* ── Cover Hero ─────────────────────────────────────────────────── */}
       <div className="relative h-64 sm:h-80 lg:h-[420px] overflow-hidden bg-gray-900">
-        <img
+        <SafeImage
           src={post.coverImage}
           alt={post.title}
           className="w-full h-full object-cover opacity-70"
-          onError={(e) => {
-            e.target.src =
-              "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=1200&h=600&fit=crop";
-          }}
         />
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent" />

@@ -73,7 +73,7 @@ export const useCart = () => {
           price: parseFloat(item.price) || 0,
           imageURL: item.bookId
             ? `http://localhost:8080/api/public/books/${item.bookId}/image`
-            : "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+            : "",
           quantity: item.quantity,
           totalPrice: parseFloat(item.subTotal) || 0,
         }));
@@ -169,6 +169,7 @@ export const useCart = () => {
             author: book.author,
             price: book.price,
             imageURL: book.imageURL,
+            quantity,
           })
         );
       }

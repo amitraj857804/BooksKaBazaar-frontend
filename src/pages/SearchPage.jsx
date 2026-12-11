@@ -52,7 +52,7 @@ const SearchPage = () => {
             price: parseFloat(book.price) || 0,
             imageURL: book.imageFileName
               ? `${API_BASE_URL}/public/books/${book.bookId || book.id}/image`
-              : book.imageURL || "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+              : book.imageURL || "",
             category: book.category || book.badge || null,
             isbn: book.isbn,
             description: book.description,
@@ -85,7 +85,7 @@ const SearchPage = () => {
           price: parseFloat(book.price) || 0,
           imageURL: book.imageFileName
             ? `${API_BASE_URL}/public/books/${book.bookId || book.id}/image`
-            : book.imageURL || "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+            : book.imageURL || "",
           category: book.category || book.badge || null,
           isbn: book.isbn,
           description: book.description,
@@ -119,7 +119,7 @@ const SearchPage = () => {
           price: parseFloat(book.price) || 0,
           imageURL: book.imageFileName
             ? `${API_BASE_URL}/public/books/${book.bookId || book.id}/image`
-            : book.imageURL || "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+            : book.imageURL || "",
           category: book.category || book.badge || null,
           isbn: book.isbn,
           description: book.description,
@@ -173,7 +173,7 @@ const SearchPage = () => {
               price: parseFloat(book.price) || 0,
               imageURL: book.imageFileName
                 ? `${API_BASE_URL}/public/books/${book.bookId || book.id}/image`
-                : book.imageURL || "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+                : book.imageURL || "",
               category: book.category || book.badge || null,
               isbn: book.isbn,
               description: book.description,

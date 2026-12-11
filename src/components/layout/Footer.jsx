@@ -72,78 +72,7 @@ const SectionHeading = ({ children }) => (
   </div>
 );
 
-/* ─── Newsletter widget ──────────────────────────────────── */
-const NewsletterSubscribe = () => {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState("idle");
 
-  const handleSubscribe = async (e) => {
-    e.preventDefault();
-    if (!email.trim() || !/\S+@\S+\.\S+/.test(email)) {
-      setStatus("error");
-      return;
-    }
-    setStatus("loading");
-    await new Promise((r) => setTimeout(r, 1200));
-    setStatus("success");
-    setEmail("");
-    setTimeout(() => setStatus("idle"), 3000);
-  };
-
-  if (status === "success") {
-    return (
-      <div className="flex items-center gap-2 text-green-700 text-sm font-semibold bg-green-50 border border-green-200 rounded-lg px-4 py-3 max-w-lg">
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-        You&apos;re subscribed!
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={handleSubscribe} className="w-full max-w-">
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => { setEmail(e.target.value); setStatus("idle"); }}
-            placeholder="Enter your email address"
-            className={`w-full bg-white border ${status === "error" ? "border-red-400" : "border-slate-200"} text-slate-700 placeholder-slate-400 text-sm rounded-lg pl-9 pr-3 py-2.5 outline-none focus:border-[#E31E2E]/60 focus:ring-2 focus:ring-[#E31E2E]/20 transition-all duration-200 shadow-sm`}
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={status === "loading"}
-          className="relative overflow-hidden flex items-center justify-center gap-2 sm:px-8 px-6 py-2.5 text-white font-semibold text-sm rounded-lg cursor-pointer bg-gradient-to-r from-[#dc2626] via-[#c2410c] to-[#991b1b] shadow-[0_8px_16px_-4px_rgba(185,28,28,0.5)] transition-all duration-300 hover:shadow-[0_12px_20px_-4px_rgba(185,28,28,0.65)] hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-70 disabled:pointer-events-none whitespace-nowrap group"
-        >
-          {/* Sweeping Bended Silver Line */}
-          <span className="absolute top-0 -left-[100%] w-full h-full bg-gradient-to-r from-transparent via-white/80 to-transparent -skew-x-12 group-hover:left-[100%] transition-all duration-1000 ease-in-out pointer-events-none" />
-
-          {/* Button Content */}
-          <span className="relative z-10 flex items-center justify-center gap-2">
-            {status === "loading" ? (
-              <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-              </svg>
-            ) : (
-              <>
-                Subscribe
-                <Send size={18} className="transform group-hover:translate-x-1 group-hover:-translate-y-0.5 transition-transform duration-200" />
-              </>
-            )}
-          </span>
-        </button>
-      </div>
-      {status === "error" && (
-        <p className="text-red-500 text-xs mt-1.5 pl-1">Please enter a valid email address.</p>
-      )}
-    </form>
-  );
-};
 
 /* ─── Social icons data ──────────────────────────────────── */
 const SOCIALS = [
@@ -423,26 +352,7 @@ const Footer = () => {
   return (
     <footer className="font-sans mt-0">
 
-      {/* ══ 1. NEWSLETTER STRIP ══ */}
-      <div className="border-b bg-[#f5f0e8b9] border-stone-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-0 py-2 flex flex-col md:flex-row sm:justify-between items-start md:items-center gap-6 md:gap-24">
-          <div className="flex-shrink-0 max-w-lg">
-            <div>
-              <h3 className="text-black font-bold text-[18px] mb-1">Stay Updated</h3>
-              <div className="bg-[#E31E2E] w-8 h-[2.5px] mt-1.5" />
-            </div>
-            <p className="text-slate-500 text-sm leading-relaxed">
-              Get Reading Room picks, new blog posts, new arrivals and{" "}
-              <span className="font-semibold text-slate-700">exclusive offers</span>, straight to your{" "}
-              <span className="text-[#E31E2E] font-semibold underline underline-offset-2">inbox</span>.
-            </p>
-          </div>
-          <div className="flex-1 max-w-lg">
-            <NewsletterSubscribe />
-          </div>
-        </div>
-      </div>
-
+     
 
       {/* ══ 3. MAIN FOOTER DARK SECTION ══ */}
       <div className="bg-[#0d0f1e] text-slate-400">
@@ -588,7 +498,7 @@ const Footer = () => {
                   <span className="text-[#E31E2E] p-1.5 rounded-lg border border-[#E31E2E]/30 bg-[#E31E2E]/10 flex items-center justify-center shrink-0">
                     {icon}
                   </span>
-                  <span className="text-white text-[12px] sm:text-[14px] font-semibold  whitespace-pre-line">
+                  <span className="text-white text-[12px] sm:text-[13px] font-semibold whitespace-pre-line leading-snug">
                     {label}
                   </span>
                 </div>
@@ -601,14 +511,14 @@ const Footer = () => {
         <div className="border-t border-white/5 bg-black/50">
           <div className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-7xl mx-auto py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <span className="text-slate-500 text-xs text-center sm:text-left order-last md:order-first">
+              <span className="text-slate-400 text-[13px] text-center sm:text-left order-last md:order-first">
                 &copy; {new Date().getFullYear()} Books Ka Bazaar &mdash; All rights reserved.
               </span>
-              <div className="flex items-center text-xs text-slate-500">
+              <div className="flex items-center text-[13px] text-slate-400">
                 <Link to="/privacy" className="hover:text-slate-400 transition-colors">Privacy Policy</Link>
-                <span className="mx-2.5 text-[#E31E2E] text-[8px]">●</span>
+                <span className="mx-3 text-[#E31E2E] text-[10px]">●</span>
                 <Link to="/terms" className="hover:text-slate-400 transition-colors">Terms of Use</Link>
-                <span className="mx-2.5 text-[#E31E2E] text-[8px]">●</span>
+                <span className="mx-3 text-[#E31E2E] text-[10px]">●</span>
                 <Link to="/disclaimer" className="hover:text-slate-400 transition-colors">Disclaimer</Link>
               </div>
             </div>

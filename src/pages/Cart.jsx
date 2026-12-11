@@ -15,6 +15,7 @@ import { useAuth } from "../context/AuthContext";
 import { userApi } from "../services/user/userApi";
 import { checkoutApi } from "../services/user/checkoutApi";
 import toast from "react-hot-toast";
+import SafeImage from "../components/common/SafeImage";
 
 // ─── Address Modal (Multiple Shipping Address Selector) ──────────────────────────────────
 const AddressModal = ({ user, onClose, onConfirm, isLoading }) => {
@@ -648,10 +649,9 @@ const Cart = () => {
                       exit={{ opacity: 0, x: -50 }}
                       className="flex gap-4 p-4 sm:p-5 bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-md transition duration-200"
                     >
-                      <img
+                      <SafeImage
                         src={item.imageURL}
                         alt={item.title}
-                        onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop"; }}
                         className="w-20 h-28 object-cover rounded-xl shadow-sm shrink-0"
                       />
                       <div className="flex-1 flex flex-col justify-between py-1">

@@ -43,7 +43,7 @@ const Wishlist = () => {
             price: parseFloat(bk.price) || 0,
             imageURL: bk.imageFileName
               ? `http://localhost:8080/api/public/books/${bookId}/image`
-              : "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+              : "",
             badge: bk.category || null,
           };
         });

@@ -12,6 +12,7 @@ import { useDebounce } from "../../hooks/useDebounce";
 import { publicApi } from "../../services/public/publicApi";
 import { usePincode } from "../../hooks/usePincode";
 import PincodeModal from "../common/PincodeModal";
+import SafeImage from "../common/SafeImage";
 import {
   Search, ShoppingCart, Menu, X, Store, BookOpen, Heart, SquareLibrary,
   PackageSearch, Book, Settings, MapPinHouse, LockKeyhole, ChevronDown,
@@ -266,7 +267,7 @@ const Navbar = () => {
             price: parseFloat(bk.price) || 0,
             imageURL: bk.imageFileName
               ? `http://localhost:8080/api/public/books/${bookId}/image`
-              : "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+              : "",
             badge: bk.category || null,
           };
         });
@@ -342,7 +343,7 @@ const Navbar = () => {
           price: parseFloat(bk.price) || 0,
           imageURL: bk.imageFileName
             ? `http://localhost:8080/api/public/books/${bk.bookId || bk.id}/image`
-            : "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+            : "",
           badge: bk.category || null,
         }));
 
@@ -564,11 +565,10 @@ const Navbar = () => {
                               className="flex items-center gap-3.5 p-3 hover:bg-slate-50 cursor-pointer group transition-colors"
                             >
                               <div className="w-10 h-14 bg-slate-100 rounded-md overflow-hidden shrink-0 border border-slate-100 shadow-sm">
-                                <img
+                                <SafeImage
                                   src={bk.imageURL}
                                   alt={bk.title}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                                  onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop"; }}
                                 />
                               </div>
                               <div className="flex-1 min-w-0">
@@ -983,13 +983,10 @@ const Navbar = () => {
                           className="flex items-center gap-3.5 p-3 hover:bg-slate-50 cursor-pointer group transition-colors"
                         >
                           <div className="w-10 h-14 bg-slate-100 rounded-md overflow-hidden shrink-0 border border-slate-100 shadow-sm">
-                            <img
+                            <SafeImage
                               src={bk.imageURL}
                               alt={bk.title}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                              onError={(e) => {
-                                e.target.src = "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop";
-                              }}
                             />
                           </div>
                           <div className="flex-1 min-w-0">

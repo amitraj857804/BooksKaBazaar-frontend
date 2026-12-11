@@ -3,6 +3,7 @@ import { Star, ShoppingCart, BookOpen, Lock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../../hooks/useCart";
 import toast from "react-hot-toast";
+import SafeImage from "../common/SafeImage";
 
 /**
  * EmbeddedBookCard
@@ -43,14 +44,10 @@ const EmbeddedBookCard = ({ book, hasActivePass = false }) => {
         className="w-20 h-28 rounded-xl overflow-hidden shrink-0 shadow-sm cursor-pointer"
         onClick={() => navigate(`/book/${book.id}`)}
       >
-        <img
+        <SafeImage
           src={book.imageURL}
           alt={book.title}
           className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-          onError={(e) => {
-            e.target.src =
-              "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop";
-          }}
         />
       </div>
 

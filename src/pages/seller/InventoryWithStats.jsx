@@ -55,7 +55,7 @@ const InventoryPage = () => {
         stock: book.availableStock,
         imageURL: book.imageFileName
           ? `/admin/inventory/books/${book.bookId}/image`
-          : "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+          : "",
         isbn: book.isbn,
         description: book.description,
         totalStock: book.totalStock,

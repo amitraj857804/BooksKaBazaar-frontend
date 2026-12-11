@@ -24,23 +24,24 @@ const cartSlice = createSlice({
     // Add item or increase quantity if it already exists
     addItem: (state, action) => {
       const newItem = action.payload;
-      const existingItem = state.cartItems.find((item) => item.id === newItem.id);
+      const qtyToAdd = Number(newItem.quantity) > 0 ? Number(newItem.quantity) : 1;
+      const existingItem = state.cartItems.find((item) => String(item.id) === String(newItem.id));
 
       if (existingItem) {
         // Item already in cart, increase quantity
-        existingItem.quantity += 1;
+        existingItem.quantity += qtyToAdd;
         existingItem.totalPrice = existingItem.quantity * existingItem.price;
       } else {
         // New item to cart
         state.cartItems.push({
           ...newItem,
-          quantity: 1,
-          totalPrice: newItem.price,
+          quantity: qtyToAdd,
+          totalPrice: newItem.price * qtyToAdd,
         });
       }
 
       // Recalculate totals
-      state.totalQuantity += 1;
+      state.totalQuantity += qtyToAdd;
       state.totalAmount = state.cartItems.reduce(
         (total, item) => total + item.totalPrice,
         0

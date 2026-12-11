@@ -9,14 +9,33 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowRight,
-  Newspaper,
-  Feather,
-  Tablet,
+  SquarePen,
   Clock,
   Calendar,
+  Star,
+  X,
+  Mail,
+  Send  
 } from "lucide-react";
 import BookCard from "../components/products/BookCard";
+import SafeImage from "../components/common/SafeImage";
 import { BLOG_POSTS } from "./Blogs";
+import {
+  DEFAULT_EBOOK_BOOKS,
+  DEFAULT_EXAM_BOOKS,
+  DEFAULT_POPULAR_BOOKS,
+  DEFAULT_USED_BOOKS,
+} from "../data/featuredBooks";
+import {
+  FictionIcon,
+  NonFictionIcon,
+  SelfHelpIcon,
+  BusinessIcon,
+  KidsIcon,
+  BiographyIcon,
+  AcademicIcon,
+  ComicsIcon,
+} from "../components/home/CategoryIcons";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 
@@ -29,8 +48,7 @@ const mapBook = (book) => ({
   originalPrice: Math.round((parseFloat(book.price) || 0) * 1.45),
   imageURL: book.imageFileName
     ? `${API_BASE_URL}/public/books/${book.bookId || book.id}/image`
-    : book.imageURL ||
-    "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop",
+    : book.imageURL || "",
   category: book.category || book.badge || null,
   badge: book.category || book.badge || null,
   isbn: book.isbn,
@@ -80,7 +98,7 @@ const HorizontalBookStrip = ({ books, isLoading, badge, badgeColor = "#E31E2E" }
     <div className="relative">
       <button
         onClick={() => scroll(-1)}
-        className="absolute -left-4 top-[160px] z-10 w-10 h-10 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center hover:bg-gray-50 transition-all cursor-pointer"
+        className="absolute -left-4 top-[125px] z-10 w-10 h-10 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center hover:bg-gray-50 transition-all cursor-pointer"
         aria-label="Scroll left"
       >
         <ChevronLeft size={16} className="text-gray-600" />
@@ -99,7 +117,7 @@ const HorizontalBookStrip = ({ books, isLoading, badge, badgeColor = "#E31E2E" }
 
       <button
         onClick={() => scroll(1)}
-        className="absolute -right-4 top-[160px] z-10 w-10 h-10 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center hover:bg-gray-50 transition-all cursor-pointer"
+        className="absolute -right-4 top-[125px] z-10 w-10 h-10 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center hover:bg-gray-50 transition-all cursor-pointer"
         aria-label="Scroll right"
       >
         <ChevronRight size={16} className="text-gray-600" />
@@ -112,14 +130,14 @@ const HorizontalBookStrip = ({ books, isLoading, badge, badgeColor = "#E31E2E" }
 
 // ─── Categories Section ──────────────────────────────────────────────────────
 const CATEGORIES = [
-  { name: "Fiction", count: "12,345+", color: "#FFF3E0", icon: "📚", query: "fiction" },
-  { name: "Non-Fiction", count: "18,765+", color: "#E8F5E9", icon: "📖", query: "non-fiction" },
-  { name: "Self Help", count: "8,224+", color: "#E0F7FA", icon: "🧠", query: "self help" },
-  { name: "Business", count: "6,786+", color: "#EDE7F6", icon: "💼", query: "business" },
-  { name: "Kids", count: "7,345+", color: "#FCE4EC", icon: "🧸", query: "kids" },
-  { name: "Biography", count: "4,321+", color: "#FFF9C4", icon: "👤", query: "biography" },
-  { name: "Academic", count: "9,876+", color: "#E0F2F1", icon: "🎓", query: "academic" },
-  { name: "Comics", count: "2,345+", color: "#FFEBEE", icon: "🎨", query: "comics" },
+  { name: "Fiction", color: "#FFF2E5", Icon: FictionIcon, query: "fiction" },
+  { name: "Non-Fiction", color: "#EBF8F2", Icon: NonFictionIcon, query: "non-fiction" },
+  { name: "Self Help", color: "#EAF7FD", Icon: SelfHelpIcon, query: "self help" },
+  { name: "Business", color: "#F0EEFC", Icon: BusinessIcon, query: "business" },
+  { name: "Kids", color: "#FEEBF0", Icon: KidsIcon, query: "kids" },
+  { name: "Biography", color: "#FFF9DC", Icon: BiographyIcon, query: "biography" },
+  { name: "Academic", color: "#E8F6F4", Icon: AcademicIcon, query: "academic" },
+  { name: "Comics", color: "#FDECF0", Icon: ComicsIcon, query: "comics" },
 ];
 
 const CategoriesSection = () => {
@@ -127,38 +145,47 @@ const CategoriesSection = () => {
   return (
     <section className="py-8 px-4 sm:px-6 lg:px-8 bg-white border-t border-gray-100">
       <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-1 h-6 rounded-full bg-[#E31E2E] flex-shrink-0" />
-            <h2 className="font-bold text-[16px] sm:text-[18px] text-gray-900 tracking-tight">
-              Explore Books by Categories
-            </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="w-[3.5px] h-6 rounded-full bg-[#E31E2E] flex-shrink-0" />
+              <h2 className="font-bold text-[18px] sm:text-[20px] text-gray-900 tracking-tight">
+                Explore Books by Categories
+              </h2>
+            </div>
+            <p className="text-[13px] sm:text-[14px] text-gray-500 ml-3.5">
+              Find your next read across every genre and subject.
+            </p>
           </div>
           <button
-            onClick={() => navigate("/search")}
-            className="flex items-center gap-1 text-[12px] font-bold text-gray-500 hover:text-[#E31E2E] transition-colors cursor-pointer"
+            onClick={() => navigate("/search?query=all")}
+            className="flex items-center gap-1 text-[13px] sm:text-[14px] font-semibold text-gray-800 hover:text-[#E31E2E] transition-colors cursor-pointer self-start sm:self-auto"
           >
-            View All Categories <ChevronRight size={14} />
+            View All Categories <ChevronRight size={15} />
           </button>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
-          {CATEGORIES.map((cat) => (
-            <motion.button
-              key={cat.name}
-              whileHover={{ y: -3, scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => navigate(`/search?query=${encodeURIComponent(cat.query)}`)}
-              className="flex flex-col items-center gap-2 py-3.5 px-2 rounded-2xl cursor-pointer border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all"
-              style={{ background: cat.color }}
-            >
-              <span className="text-2xl sm:text-3xl">{cat.icon}</span>
-              <div className="text-center">
-                <p className="text-[10px] sm:text-[12px] font-bold text-gray-800 leading-tight">{cat.name}</p>
-                <p className="text-[8px] sm:text-[10px] text-gray-500 font-medium mt-0.5">{cat.count} Books</p>
-              </div>
-            </motion.button>
-          ))}
+        <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-3.5">
+          {CATEGORIES.map((cat) => {
+            const IconComponent = cat.Icon;
+            return (
+              <motion.button
+                key={cat.name}
+                whileHover={{ y: -3, scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => navigate(`/search?query=${encodeURIComponent(cat.query)}`)}
+                className="flex flex-col items-center justify-center gap-1.5 py-4 sm:py-5 px-2 rounded-2xl cursor-pointer border border-transparent hover:border-black/[0.04] shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.06)] transition-all duration-200"
+                style={{ background: cat.color }}
+              >
+                <div className="flex items-center justify-center w-11 h-11 sm:w-18 sm:h-18">
+                  <IconComponent className="w-full h-full" />
+                </div>
+                <p className="text-[12px] sm:text-[13px] lg:text-[14px] font-semibold text-gray-800 tracking-tight text-center leading-tight">
+                  {cat.name}
+                </p>
+              </motion.button>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -211,29 +238,14 @@ const ReadingRoomSection = () => {
           </div>
           <button
             onClick={() => navigate("/reading-room")}
-            className="flex items-center gap-1 text-[12px] font-bold text-gray-500 hover:text-[#E31E2E] transition-colors cursor-pointer"
+            className="flex items-center gap-1 text-[13px] font-bold text-gray-500 hover:text-[#E31E2E] transition-colors cursor-pointer"
           >
-            View All <ChevronRight size={14} />
+            Explore All <ChevronRight size={14} />
           </button>
         </div>
         <p className="text-[11px] text-gray-400 mb-4 ml-7">Read News, Views &amp; Analysis on a wide range of topics.</p>
 
-        {/* Tabs */}
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide mb-4 pb-1">
-          {READING_ROOM_TABS.map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${activeTab === tab
-                  ? "bg-[#E31E2E]/10 border-[#E31E2E]/30 text-[#E31E2E]"
-                  : "bg-gray-50 border-gray-200 text-gray-500 hover:border-gray-300"
-                }`}
-            >
-              {tab === "News" && <Newspaper size={11} />}
-              {tab}
-            </button>
-          ))}
-        </div>
+      
 
         {/* Articles grid */}
         <div className="relative">
@@ -246,11 +258,10 @@ const ReadingRoomSection = () => {
                 className="group cursor-pointer"
               >
                 <div className="rounded-xl overflow-hidden h-[130px] sm:h-[150px] mb-2.5 border border-gray-100">
-                  <img
+                  <SafeImage
                     src={article.image}
                     alt={article.title}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&h=400&fit=crop"; }}
                   />
                 </div>
                 <p className="text-[10px] font-bold text-emerald-600 mb-1">{article.category}</p>
@@ -283,79 +294,94 @@ const BlogSection = () => {
   const displayPosts = BLOG_POSTS.slice(0, 4);
 
   return (
-    <section className="py-8 px-4 sm:px-6 lg:px-8 bg-gray-50 border-t border-gray-100">
+    <section className="py-10 px-4 sm:px-6 lg:px-8 bg-[#FAFAFA] border-t border-gray-100">
       <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">📝</span>
-            <h2 className="font-bold text-[16px] sm:text-[18px] text-gray-900 tracking-tight">From Our Blog</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="w-[3.5px] h-6 rounded-full bg-[#E31E2E] flex-shrink-0" />
+              <h2 className="font-bold text-[18px] sm:text-[20px] text-gray-900 tracking-tight">
+                From Our Blog
+              </h2>
+            </div>
+            <p className="text-[13px] sm:text-[14px] text-gray-500 ml-3.5">
+              Reading tips, book lists and author conversations.
+            </p>
           </div>
           <button
-            onClick={() => navigate("/blogs")}
-            className="flex items-center gap-1 text-[12px] font-bold text-[#E31E2E] hover:text-red-700 transition-colors cursor-pointer"
+            onClick={() => {
+              navigate("/blogs");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="flex items-center gap-1 text-[13px]  font-bold text-gray-500 hover:text-[#E31E2E] transition-colors cursor-pointer self-start sm:self-auto"
           >
-            View All Blogs <ChevronRight size={14} />
+            Explore All <ChevronRight size={14} />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-5">
-          {/* Blog cards */}
-          <div className="sm:col-span-2 lg:col-span-3 grid grid-cols-2 gap-4">
-            {displayPosts.map((post) => (
-              <motion.div
-                key={post.id}
-                whileHover={{ y: -3 }}
-                onClick={() => { navigate(`/blogs/${post.id}`); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                className="group cursor-pointer"
-              >
-                <div className="rounded-xl overflow-hidden h-[110px] sm:h-[130px] mb-2.5 border border-gray-200">
-                  <img
-                    src={post.coverImage}
-                    alt={post.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&h=400&fit=crop"; }}
-                  />
-                </div>
-                <p className="text-[12px] font-bold text-gray-900 line-clamp-2 leading-snug group-hover:text-[#E31E2E] transition-colors mb-1.5">
-                  {post.title}
-                </p>
-                <button className="flex items-center gap-1 text-[10px] font-bold text-gray-400 hover:text-[#E31E2E] transition-colors cursor-pointer uppercase tracking-wider">
-                  Read More <ArrowRight size={10} />
-                </button>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Write Your Own Blog CTA */}
-          <div className="sm:col-span-1 flex flex-col">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 items-stretch">
+          {/* 4 Blog cards */}
+          {displayPosts.map((post) => (
             <motion.div
+              key={post.id}
               whileHover={{ y: -3 }}
-              className="rounded-2xl overflow-hidden border border-gray-200 flex-1 relative cursor-pointer group"
-              onClick={() => navigate("/blogs")}
-              style={{
-                background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
-                minHeight: 220,
+              onClick={() => {
+                navigate(`/blogs/${post.id}`);
+                window.scrollTo({ top: 0, behavior: "smooth" });
               }}
+              className="group cursor-pointer flex flex-col"
             >
-              <div className="relative z-10 p-5 flex flex-col h-full justify-between">
-                <div>
-                  <p className="text-yellow-400 text-[10px] font-bold uppercase tracking-widest mb-2.5 flex items-center gap-1">
-                    💡 Have Something to Say?
-                  </p>
-                  <h3 className="text-white font-black text-[22px] leading-tight mb-0.5">
-                    Write Your Own
-                  </h3>
-                  <p className="text-yellow-400 font-black text-[19px] leading-tight mb-3">Blog</p>
-                  <p className="text-gray-300 text-[11px] leading-relaxed">
-                    Every experience holds a lesson. Every idea has the power to inspire. Share your knowledge, stories, research, and expertise to help others learn, grow, and see the world from a new perspective.
-                  </p>
-                </div>
-                <button className="mt-4 w-full py-2.5 rounded-xl bg-[#E31E2E] text-white text-[11px] font-black hover:bg-red-700 transition-colors cursor-pointer flex items-center justify-center gap-1.5">
-                  <Feather size={12} /> Subscribe
-                </button>
+              <div className="rounded-xl overflow-hidden aspect-[16/10] w-full mb-3.5 bg-gray-200">
+                <SafeImage
+                  src={post.coverImage}
+                  alt={post.title}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
               </div>
+              <h3 className="font-serif font-semibold text-[15px] text-gray-900 line-clamp-2 leading-snug group-hover:text-[#E31E2E] transition-colors mb-2.5">
+                {post.title}
+              </h3>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-gray-800 group-hover:text-[#E31E2E] transition-colors uppercase tracking-wider mt-auto">
+                READ MORE <ArrowRight size={12} />
+              </span>
             </motion.div>
-          </div>
+          ))}
+
+          {/* Write your own blog CTA */}
+          <motion.div
+            whileHover={{ y: -3 }}
+            onClick={() => {
+              navigate("/blogs");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="sm:col-span-2 lg:col-span-1 rounded-2xl bg-[#FFF2F2] border border-red-100/80 p-5 flex flex-col justify-between cursor-pointer group"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-white border border-red-100/80 shadow-xs flex items-center justify-center mb-4">
+                <SquarePen size={18} className="text-[#E31E2E]" />
+              </div>
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#E31E2E] mb-1">
+                HAVE SOMETHING TO SAY?
+              </p>
+              <h3 className="text-[18px] font-bold text-gray-900 leading-tight mb-2">
+                Write your own blog
+              </h3>
+              <p className="text-[12.5px] text-gray-500 leading-relaxed">
+                Share your knowledge, stories and ideas with fellow readers.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate("/blogs");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="mt-5 w-full py-2.5 px-4 rounded-xl bg-[#EF3338] hover:bg-[#E31E2E] text-white text-[13px] font-bold transition-colors cursor-pointer shadow-xs"
+            >
+              Start writing
+            </button>
+          </motion.div>
         </div>
       </div>
     </section>
@@ -363,84 +389,381 @@ const BlogSection = () => {
 };
 
 // ─── EBooks Section ──────────────────────────────────────────────────────────
-const EBOOK_COVERS = [
-  { title: "Ikigai", author: "Héctor García", cover: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=200&h=300&fit=crop" },
-  { title: "The Subtle Art of Not Giving a F*ck", author: "Mark Manson", cover: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=200&h=300&fit=crop" },
-  { title: "Sapiens", author: "Yuval Noah Harari", cover: "https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=200&h=300&fit=crop" },
-  { title: "Deep Work", author: "Cal Newport", cover: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=200&h=300&fit=crop" },
-  { title: "The 5 AM Club", author: "Robin Sharma", cover: "https://images.unsplash.com/photo-1543965170-e2057a3b6e9e?w=200&h=300&fit=crop" },
-  { title: "The Power of Now", author: "Eckhart Tolle", cover: "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=200&h=300&fit=crop" },
-];
-
-const EBooksSection = () => {
+const EBooksSection = ({ isLoading = false }) => {
   const navigate = useNavigate();
   return (
     <section className="py-8 px-4 sm:px-6 lg:px-8 bg-white border-t border-gray-100">
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col sm:flex-row gap-6">
-          {/* Left CTA */}
-          <div className="sm:w-52 flex-shrink-0 flex flex-col justify-center">
-            <div className="flex items-center gap-2 mb-3">
-              <Tablet size={19} className="text-[#E31E2E]" />
-              <h2 className="font-bold text-[16px] text-gray-900">EBooks &amp; PDFs</h2>
+        <div className="flex items-start justify-between mb-5">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="w-[3.5px] h-6 rounded-full bg-[#E31E2E] flex-shrink-0" />
+              <h2 className="font-bold text-[18px] sm:text-[20px] text-gray-900 tracking-tight">
+                eBooks &amp; PDFs
+              </h2>
             </div>
-            <p className="text-[11px] text-gray-500 leading-relaxed mb-4">
-              Read Anywhere, Anytime. Download eBooks &amp; PDFs instantly and enjoy on any device.
+            <p className="text-[13px] sm:text-[14px] text-gray-500 ml-3.5">
+              Read Anywhere, Anytime. Instant downloads on any device.
             </p>
-            <button
-              onClick={() => navigate("/reading-room")}
-              className="px-4 py-2.5 rounded-xl border-2 border-gray-800 text-gray-800 text-[11px] font-black hover:bg-gray-800 hover:text-white transition-all cursor-pointer"
-            >
-              Explore EBooks
-            </button>
           </div>
-
-          {/* Right: ebook strip */}
-          <div className="flex-1 relative overflow-hidden">
-            <div className="flex items-center justify-end mb-3">
-              <button
-                onClick={() => navigate("/reading-room")}
-                className="text-[11px] font-bold text-gray-400 hover:text-[#E31E2E] transition-colors cursor-pointer flex items-center gap-0.5"
-              >
-                View All <ChevronRight size={12} />
-              </button>
-            </div>
-            <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-1">
-              {EBOOK_COVERS.map((book, i) => (
-                <motion.div
-                  key={i}
-                  whileHover={{ y: -4, scale: 1.03 }}
-                  onClick={() => navigate("/reading-room")}
-                  className="flex-shrink-0 w-[110px] cursor-pointer group"
-                >
-                  <div className="relative w-full h-[148px] rounded-xl overflow-hidden border border-gray-200 shadow-sm">
-                    <img
-                      src={book.cover}
-                      alt={book.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      
-                    />
-                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-[#E31E2E] text-white text-[8px] font-black rounded uppercase">
-                      PDF
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-[10px] font-bold text-gray-800 line-clamp-1">{book.title}</p>
-                  <p className="text-[9px] text-gray-400 truncate">{book.author}</p>
-                </motion.div>
-              ))}
-            </div>
-          </div>
+          <button
+            onClick={() => {
+              navigate("/reading-room");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="text-[13px] sm:text-[14px] font-semibold text-gray-800 hover:text-[#E31E2E] transition-colors cursor-pointer flex items-center gap-0.5 flex-shrink-0 mt-1"
+          >
+            View All <ChevronRight size={15} />
+          </button>
         </div>
+        <HorizontalBookStrip books={DEFAULT_EBOOK_BOOKS} isLoading={isLoading} />
       </div>
     </section>
   );
 };
 
+// ─── Customer Reviews Section ────────────────────────────────────────────────
+const DEFAULT_CUSTOMER_REVIEWS = [
+  {
+    id: "rev-1",
+    name: "Ananya S.",
+    initial: "A",
+    avatarColor: "#E31E2E",
+    rating: 5,
+    quote: "Atomic Habits changed the way I think about small daily choices.",
+    bookTitle: "Atomic Habits",
+    bookImage: "https://covers.openlibrary.org/b/isbn/9780735211292-L.jpg?default=false",
+  },
+  {
+    id: "rev-2",
+    name: "Rohit M.",
+    initial: "R",
+    avatarColor: "#1E293B",
+    rating: 5,
+    quote: "The Midnight Library is a masterpiece. Absolutely loved it!",
+    bookTitle: "The Midnight Library",
+    bookImage: "https://covers.openlibrary.org/b/isbn/9780525559474-L.jpg?default=false",
+  },
+  {
+    id: "rev-3",
+    name: "Priya K.",
+    initial: "P",
+    avatarColor: "#6366F1",
+    rating: 5,
+    quote: "Couldn't put it down! Powerful, emotional and beautifully written.",
+    bookTitle: "It Ends with Us",
+    bookImage: "https://covers.openlibrary.org/b/isbn/9781501110368-L.jpg?default=false",
+  },
+  {
+    id: "rev-4",
+    name: "Siddharth V.",
+    initial: "S",
+    avatarColor: "#059669",
+    rating: 5,
+    quote: "Clear lessons on wealth and mindset. A quick, memorable read.",
+    bookTitle: "The Psychology of Money",
+    bookImage: "https://covers.openlibrary.org/b/isbn/9780857197689-L.jpg?default=false",
+  },
+];
+
+const CustomerReviewsSection = () => {
+  const stripRef = useRef(null);
+  const [reviews, setReviews] = useState(DEFAULT_CUSTOMER_REVIEWS);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({ name: "", bookTitle: "", rating: 5, quote: "" });
+
+  const scroll = (dir) => {
+    stripRef.current?.scrollBy({ left: dir * 400, behavior: "smooth" });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.bookTitle.trim() || !form.quote.trim()) return;
+    const newReview = {
+      id: `rev-${Date.now()}`,
+      name: form.name.trim(),
+      initial: form.name.trim().charAt(0).toUpperCase(),
+      avatarColor: "#E31E2E",
+      rating: form.rating,
+      quote: form.quote.trim(),
+      bookTitle: form.bookTitle.trim(),
+      bookImage: "",
+    };
+    setReviews((prev) => [newReview, ...prev]);
+    setForm({ name: "", bookTitle: "", rating: 5, quote: "" });
+    setShowModal(false);
+  };
+
+  return (
+    <section className="py-8 px-4 sm:px-6 lg:px-8 bg-gray-50 border-t border-gray-100">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex items-start justify-between mb-6 gap-4">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="w-[3.5px] h-6 rounded-full bg-[#E31E2E] flex-shrink-0" />
+              <h2 className="font-bold text-[18px] sm:text-[20px] text-gray-900 tracking-tight">
+                Customer Reviews
+              </h2>
+            </div>
+            <p className="text-[13px] sm:text-[14px] text-gray-500 ml-3.5">
+              What readers say about the books they bought.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowModal(true)}
+            className="px-4 py-2 rounded-lg bg-[#E31E2E] hover:bg-red-700 text-white text-[12px] sm:text-[13px] font-bold transition-colors cursor-pointer shadow-xs flex-shrink-0"
+          >
+            Write a Review
+          </button>
+        </div>
+
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => scroll(-1)}
+            aria-label="Scroll reviews left"
+            className="absolute -left-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center hover:bg-gray-50 transition-all cursor-pointer"
+          >
+            <ChevronLeft size={16} className="text-gray-600" />
+          </button>
+
+          <div ref={stripRef} className="flex gap-4 overflow-x-auto scrollbar-hide pb-2">
+            {reviews.map((rev) => (
+              <div
+                key={rev.id}
+                className="flex-shrink-0 w-[300px] sm:w-[385px] bg-white border border-gray-200/80 rounded-2xl p-4 sm:p-5 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-4"
+              >
+                <div className="flex-1 min-w-0 flex flex-col justify-between h-full">
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className="w-9 h-9 rounded-full text-white font-bold text-sm flex items-center justify-center flex-shrink-0"
+                        style={{ background: rev.avatarColor }}
+                      >
+                        {rev.initial}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-bold text-gray-900 truncate">
+                          {rev.name}
+                        </p>
+                        <div className="flex items-center gap-0.5 mt-0.5">
+                          {Array.from({ length: 5 }).map((_, idx) => (
+                            <Star
+                              key={idx}
+                              size={12}
+                              className={
+                                idx < rev.rating
+                                  ? "fill-amber-400 text-amber-400"
+                                  : "text-gray-200"
+                              }
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="text-[13px] text-gray-700 leading-snug mt-3 line-clamp-3">
+                      &ldquo;{rev.quote}&rdquo;
+                    </p>
+                  </div>
+
+                  <p className="text-[11.5px] text-gray-400 font-medium mt-3 truncate">
+                    on {rev.bookTitle}
+                  </p>
+                </div>
+
+                <div className="w-[64px] h-[94px] rounded-md overflow-hidden border border-gray-100 shadow-sm shrink-0 bg-gray-100">
+                  <SafeImage
+                    src={rev.bookImage}
+                    alt={rev.bookTitle}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => scroll(1)}
+            aria-label="Scroll reviews right"
+            className="absolute -right-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center hover:bg-gray-50 transition-all cursor-pointer"
+          >
+            <ChevronRight size={16} className="text-gray-600" />
+          </button>
+        </div>
+      </div>
+
+      {showModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-900">Write a Review</h3>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Your Name</label>
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="e.g. Ananya S."
+                  className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-[#E31E2E]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Book Title</label>
+                <input
+                  type="text"
+                  required
+                  value={form.bookTitle}
+                  onChange={(e) => setForm({ ...form, bookTitle: e.target.value })}
+                  placeholder="e.g. Atomic Habits"
+                  className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-[#E31E2E]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Rating</label>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setForm({ ...form, rating: num })}
+                      className="cursor-pointer p-0.5"
+                    >
+                      <Star
+                        size={20}
+                        className={
+                          num <= form.rating
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-gray-300"
+                        }
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Your Review</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={form.quote}
+                  onChange={(e) => setForm({ ...form, quote: e.target.value })}
+                  placeholder="Share what you liked about this book..."
+                  className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-[#E31E2E] resize-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#E31E2E] hover:bg-red-700 text-white text-sm font-bold transition-colors cursor-pointer"
+              >
+                Submit Review
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};
+
+/* ─── Newsletter widget ──────────────────────────────────── */
+const NewsletterSubscribe = () => {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState("idle");
+
+  const handleSubscribe = async (e) => {
+    e.preventDefault();
+    if (!email.trim() || !/\S+@\S+\.\S+/.test(email)) {
+      setStatus("error");
+      return;
+    }
+    setStatus("loading");
+    await new Promise((r) => setTimeout(r, 1200));
+    setStatus("success");
+    setEmail("");
+    setTimeout(() => setStatus("idle"), 3000);
+  };
+
+  if (status === "success") {
+    return (
+      <div className="flex items-center gap-2 text-green-700 text-sm font-semibold bg-green-50 border border-green-200 rounded-lg px-4 py-3 max-w-lg">
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        You&apos;re subscribed!
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubscribe} className="w-full max-w-">
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => { setEmail(e.target.value); setStatus("idle"); }}
+            placeholder="Enter your email address"
+            className={`w-full bg-white border ${status === "error" ? "border-red-400" : "border-slate-200"} text-slate-700 placeholder-slate-400 text-sm rounded-lg pl-9 pr-3 py-2.5 outline-none focus:border-[#E31E2E]/60 focus:ring-2 focus:ring-[#E31E2E]/20 transition-all duration-200 shadow-sm`}
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={status === "loading"}
+          className="relative overflow-hidden flex items-center justify-center gap-2 sm:px-8 px-6 py-2.5 text-white font-semibold text-sm rounded-lg cursor-pointer bg-gradient-to-r from-[#dc2626] via-[#c2410c] to-[#991b1b] shadow-[0_8px_16px_-4px_rgba(185,28,28,0.5)] transition-all duration-300 hover:shadow-[0_12px_20px_-4px_rgba(185,28,28,0.65)] hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-70 disabled:pointer-events-none whitespace-nowrap group"
+        >
+          {/* Sweeping Bended Silver Line */}
+          <span className="absolute top-0 -left-[100%] w-full h-full bg-gradient-to-r from-transparent via-white/80 to-transparent -skew-x-12 group-hover:left-[100%] transition-all duration-1000 ease-in-out pointer-events-none" />
+
+          {/* Button Content */}
+          <span className="relative z-10 flex items-center justify-center gap-2">
+            {status === "loading" ? (
+              <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+              </svg>
+            ) : (
+              <>
+                Subscribe
+                <Send size={18} className="transform group-hover:translate-x-1 group-hover:-translate-y-0.5 transition-transform duration-200" />
+              </>
+            )}
+          </span>
+        </button>
+      </div>
+      {status === "error" && (
+        <p className="text-red-500 text-xs mt-1.5 pl-1">Please enter a valid email address.</p>
+      )}
+    </form>
+  );
+};
+
 // ─── Main Home Component ─────────────────────────────────────────────────────
 const Home = () => {
+  const navigate = useNavigate();
   const [trendingBooks, setTrendingBooks] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
   const [bestsellers, setBestsellers] = useState([]);
+  const [examBooks, setExamBooks] = useState(DEFAULT_EXAM_BOOKS);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -460,6 +783,25 @@ const Home = () => {
         setTrendingBooks(arr.slice(0, 12));       // first 12
         setNewArrivals(shuffled.slice(0, 10));    // random 10
         setBestsellers(arr.slice(mid, mid + 10)); // middle 10
+
+        // Filter books matching competitive exam / academic keywords
+        const apiExamBooks = arr.filter((b) => {
+          const text = `${b.title} ${b.category || ""} ${b.description || ""}`.toLowerCase();
+          return /exam|upsc|ssc|banking|railway|civil|ias|aptitude|academic|reasoning/i.test(text);
+        });
+
+        if (apiExamBooks.length >= 6) {
+          setExamBooks(apiExamBooks);
+        } else if (apiExamBooks.length > 0) {
+          setExamBooks([
+            ...apiExamBooks,
+            ...DEFAULT_EXAM_BOOKS.filter(
+              (d) => !apiExamBooks.some((a) => a.title.toLowerCase() === d.title.toLowerCase())
+            ),
+          ]);
+        } else {
+          setExamBooks(DEFAULT_EXAM_BOOKS);
+        }
       } catch (error) {
         console.error("❌ Failed to fetch books:", error);
       } finally {
@@ -537,8 +879,37 @@ const Home = () => {
         {/* 4. Categories */}
         <CategoriesSection />
 
-        {/* 5. Best Sellers */}
+        {/* 5. Exam Corner */}
         <section className="py-8 px-4 sm:px-6 lg:px-8 bg-gray-50 border-t border-gray-100">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <div className="flex items-center gap-2.5 mb-1">
+                  <div className="w-[3.5px] h-6 rounded-full bg-[#E31E2E] flex-shrink-0" />
+                  <h2 className="font-bold text-[18px] sm:text-[20px] text-gray-900 tracking-tight">
+                    Exam Corner
+                  </h2>
+                </div>
+                <p className="text-[13px] sm:text-[14px] text-gray-500 ml-3.5">
+                  Books for UPSC, SSC, Banking, Railways and State exams.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  navigate("/search?query=exam");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="text-[13px] font-bold text-gray-500 hover:text-[#E31E2E] transition-colors cursor-pointer flex items-center gap-0.5 flex-shrink-0 mt-1"
+              >
+                View All <ChevronRight size={14} />
+              </button>
+            </div>
+            <HorizontalBookStrip books={examBooks} isLoading={isLoading} />
+          </div>
+        </section>
+
+        {/* 6. Best Sellers */}
+        <section className="py-8 px-4 sm:px-6 lg:px-8 bg-white border-t border-gray-100">
           <div className="max-w-7xl mx-auto">
             <div className="flex items-start justify-between mb-5">
               <div>
@@ -559,16 +930,96 @@ const Home = () => {
           </div>
         </section>
 
-        {/* 6. Reading Room */}
+
+        {/* 8. Reading Room */}
         <ReadingRoomSection />
 
         {/* 7. From Our Blog */}
         <BlogSection />
 
         {/* 8. EBooks & PDFs */}
-        <EBooksSection />
-      </div>
+        <EBooksSection isLoading={isLoading} />
+        
+        {/* 7. Popular & Favourite */}
+        <section className="py-8 px-4 sm:px-6 lg:px-8 bg-gray-50 border-t border-gray-100">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <div className="flex items-center gap-2.5 mb-1">
+                  <div className="w-[3.5px] h-6 rounded-full bg-[#E31E2E] flex-shrink-0" />
+                  <h2 className="font-bold text-[18px] sm:text-[20px] text-gray-900 tracking-tight">
+                    Popular &amp; Favourite
+                  </h2>
+                </div>
+                <p className="text-[13px] sm:text-[14px] text-gray-500 ml-3.5">
+                  Readers&apos; all-time favourites.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  navigate("/bestsellers");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="text-[13px] sm:text-[14px] font-semibold text-gray-800 hover:text-[#E31E2E] transition-colors cursor-pointer flex items-center gap-0.5 flex-shrink-0 mt-1"
+              >
+                View All <ChevronRight size={15} />
+              </button>
+            </div>
+            <HorizontalBookStrip books={DEFAULT_POPULAR_BOOKS} isLoading={isLoading} badge={null} />
+          </div>
+        </section>
 
+        {/* Old / Used Books */}
+        <section className="py-8 px-4 sm:px-6 lg:px-8 bg-white border-t border-gray-100">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <div className="flex items-center gap-2.5 mb-1">
+                  <div className="w-[3.5px] h-6 rounded-full bg-[#E31E2E] flex-shrink-0" />
+                  <h2 className="font-bold text-[18px] sm:text-[20px] text-gray-900 tracking-tight">
+                    Old / Used Books
+                  </h2>
+                </div>
+                <p className="text-[13px] sm:text-[14px] text-gray-500 ml-3.5">
+                  Great Reads. Smarter Choice.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  navigate("/search?query=used");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="text-[13px] sm:text-[14px] font-semibold text-gray-800 hover:text-[#E31E2E] transition-colors cursor-pointer flex items-center gap-0.5 flex-shrink-0 mt-1"
+              >
+                View All <ChevronRight size={15} />
+              </button>
+            </div>
+            <HorizontalBookStrip books={DEFAULT_USED_BOOKS} isLoading={isLoading} badge={null} />
+          </div>
+        </section>
+
+        {/* Customer Reviews */}
+        <CustomerReviewsSection />
+      </div>
+ {/* ══ 1. NEWSLETTER STRIP ══ */}
+      <div className="border-b bg-[#f5f0e8b9] border-stone-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-0 py-2 flex flex-col md:flex-row sm:justify-between items-start md:items-center gap-6 md:gap-24">
+          <div className="flex-shrink-0 max-w-lg">
+            <div>
+              <h3 className="text-black font-bold text-[18px] mb-1">Stay Updated</h3>
+              <div className="bg-[#E31E2E] w-8 h-[2.5px] mt-1.5" />
+            </div>
+            <p className="text-slate-500 text-sm leading-relaxed">
+              Get Reading Room picks, new blog posts, new arrivals and{" "}
+              <span className="font-semibold text-slate-700">exclusive offers</span>, straight to your{" "}
+              <span className="text-[#E31E2E] font-semibold underline underline-offset-2">inbox</span>.
+            </p>
+          </div>
+          <div className="flex-1 max-w-lg">
+            <NewsletterSubscribe />
+          </div>
+        </div>
+      </div>
       <Footer />
     </motion.div>
   );

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useDebounce } from "../../hooks/useDebounce";
 import SellerTrackingDrawer from "../../components/seller/SellerTrackingDrawer";
+import SafeImage from "../../components/common/SafeImage";
 
 /* ─── helpers ─── */
 const fmt = (n) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(n);
@@ -537,13 +538,10 @@ export default function SellerOrdersPage() {
                       <td className="px-4 py-4 align-top min-w-[190px]">
                         <div className="flex items-start gap-2.5">
                           <div className="w-9 h-12 rounded-md overflow-hidden border border-gray-100 shrink-0 bg-gray-50">
-                            <img
+                            <SafeImage
                               src={order.items[0].img}
                               alt={order.items[0].title}
                               className="w-full h-full object-cover"
-                              onError={(e) => {
-                                e.target.src = "https://placehold.co/36x48/f3f4f6/9ca3af?text=📚";
-                              }}
                             />
                           </div>
                           <div className="min-w-0">

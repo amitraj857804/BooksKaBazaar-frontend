@@ -1,10 +1,24 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { motion, AnimatePresence } from "framer-motion";
-import { Heart, ShoppingCart, ArrowLeft, Star, Calendar, Building, Barcode, CheckCircle2, AlertCircle, BookOpen, Share2, MapPin, ShieldCheck, CreditCard, Truck, Leaf, ThumbsUp, Flag, ChevronRight } from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  Heart,
+  ShoppingCart,
+  Star,
+  MapPin,
+  Store,
+  Bell,
+  ChevronRight,
+  Zap,
+  Percent,
+  X,
+} from "lucide-react";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
+import SafeImage from "../components/common/SafeImage";
+import BookCard from "../components/products/BookCard";
+import PincodeModal from "../components/common/PincodeModal";
 import { useAuth } from "../context/AuthContext";
 import { wishlistApi } from "../services/user/wishlistApi";
 import { publicApi } from "../services/public/publicApi";
@@ -12,11 +26,34 @@ import { userApi } from "../services/user/userApi";
 import { addToBookshelf, removeFromBookshelf } from "../store/bookshelfSlice";
 import { useCart } from "../hooks/useCart";
 import { useFlyToCart } from "../hooks/useFlyToCart";
+import { usePincode } from "../hooks/usePincode";
+import {
+  ALL_FEATURED_BOOKS,
+  findFeaturedBookById,
+} from "../data/featuredBooks";
 import toast from "react-hot-toast";
-import BookReviews from "../components/products/BookReviews";
-import AuthorBooks from "../components/products/AuthorBooks";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
+
+const OFFERS = [
+  {
+    code: "WELCOME10",
+    title: "10% off your first order",
+    detail: "Up to ₹100 off on any book",
+  },
+  {
+    code: "BOOKS50",
+    title: "Flat ₹50 off",
+    detail: "On orders of ₹499 or more",
+  },
+];
+
+const VIEW_TABS = [
+  { key: "front", label: "Front" },
+  { key: "back", label: "Back" },
+  { key: "spine", label: "Spine" },
+  { key: "inside", label: "Inside" },
+];
 
 const BookDetails = () => {
   const { bookId } = useParams();
@@ -26,377 +63,359 @@ const BookDetails = () => {
 
   const [book, setBook] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [particles, setParticles] = useState([]);
-  const [activeImage, setActiveImage] = useState("");
-  const [thumbnails, setThumbnails] = useState([]);
-  const addToCartButtonRef = useRef(null);
+  const [activeView, setActiveView] = useState("front");
+  const [localQty, setLocalQty] = useState(1);
+  const [priceAlertSet, setPriceAlertSet] = useState(false);
 
+  // Reviews
+  const [reviews, setReviews] = useState([]);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewForm, setReviewForm] = useState({
+    name: "",
+    rating: 5,
+    comment: "",
+  });
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
+  // Related books
+  const [relatedBooks, setRelatedBooks] = useState([]);
+
+  const addToCartButtonRef = useRef(null);
   const { bookshelfItems } = useSelector((state) => state.bookshelf);
   const { handleFlyToCart } = useFlyToCart();
   const { addToCart, cartItems, updateQty, removeItemFromCart } = useCart();
 
-  const numericBookId = parseInt(bookId, 10);
-  const isInWishlist = bookshelfItems.some((item) => item.id === numericBookId);
-  const cartItem = cartItems.find((item) => item.id === numericBookId);
+  const {
+    pincode,
+    location,
+    loading: pincodeLoading,
+    error: pincodeError,
+    setError: setPincodeError,
+    setPincode,
+    showPincodeModal,
+    setShowPincodeModal,
+  } = usePincode();
 
-  // Delivery states
-  const [pincode, setPincode] = useState("122009");
-  const [isEditingPincode, setIsEditingPincode] = useState(false);
-  const [tempPincode, setTempPincode] = useState("");
-  const [timeLeft, setTimeLeft] = useState({ hours: 6, minutes: 33, seconds: 46 });
+  const numericBookId = Number(bookId);
+  const isNumericId = Number.isInteger(numericBookId) && numericBookId > 0;
+  const resolvedBookId = book?.id ?? (isNumericId ? numericBookId : bookId);
 
-  // Tabs state
-  const [activeTab, setActiveTab] = useState("description");
+  const isInWishlist = bookshelfItems.some(
+    (item) => String(item.id) === String(resolvedBookId)
+  );
+  const cartItem = cartItems.find(
+    (item) => String(item.id) === String(resolvedBookId)
+  );
 
-  // Reviews state
-  const [reviews, setReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
-
-  // Recommendations state
-  const [authorBooks, setAuthorBooks] = useState([]);
-
-  // Timer Effect
-  useEffect(() => {
-    const calculateTimeLeft = () => {
-      const now = new Date();
-      const endOfDay = new Date();
-      endOfDay.setHours(23, 59, 59, 999);
-
-      const diffMs = endOfDay - now;
-      if (diffMs <= 0) {
-        return { hours: 0, minutes: 0, seconds: 0 };
-      }
-
-      const hours = Math.floor(diffMs / (1000 * 60 * 60));
-      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
-
-      return { hours, minutes, seconds };
-    };
-
-    setTimeLeft(calculateTimeLeft());
-
-    const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  // Fetch reviews from API
-  const fetchReviews = async (id) => {
+  // Fetch reviews from backend for numeric API books
+  const fetchReviews = async (id, fallbackTitle) => {
     try {
-      setReviewsLoading(true);
       const data = await userApi.getReviews(id);
-      if (Array.isArray(data)) {
-        const mapped = data.map((r) => ({
-          id: r.reviewId,
-          reviewerName: r.userFullName || "Anonymous",
-          rating: r.rating,
-          date: (() => {
-            // createdAt comes as [year, month, day, hour, min, sec, nano]
-            if (Array.isArray(r.createdAt) && r.createdAt.length >= 3) {
-              const [year, month, day] = r.createdAt;
-              return new Date(year, month - 1, day).toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              });
-            }
-            return "";
-          })(),
-          comment: r.reviewText || "",
-          helpfulCount: 0,
-          reported: false,
-        }));
-        setReviews(mapped);
-      }
-    } catch (err) {
-      // Silently fail – user may not be logged in; reviews will show as empty
-      console.warn("Could not fetch reviews:", err?.response?.status, err?.message);
-      setReviews([]);
-    } finally {
-      setReviewsLoading(false);
-    }
-  };
-
-  // Recommendations Effect
-  useEffect(() => {
-    const fetchAuthorBooks = async () => {
-      if (!book) return;
-      try {
-        const response = await publicApi.getAllBooks();
-        let allBooks = [];
-        if (response && response.success && response.data) {
-          allBooks = response.data;
-        } else if (response && response.data) {
-          allBooks = response.data;
-        } else if (Array.isArray(response)) {
-          allBooks = response;
-        }
-
-        const mappedBooks = allBooks.map((b) => ({
-          id: b.bookId,
-          title: b.bookTitle,
-          author: b.authorName,
-          price: parseFloat(b.price) || 0,
-          category: b.category,
-          imageURL: b.imageFileName
-            ? `${API_BASE_URL}/public/books/${b.bookId}/image`
-            : "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=400&h=600&fit=crop",
-        }));
-
-        let filtered = mappedBooks.filter(
-          (b) => b.author === book.author && b.id !== book.id
+      if (Array.isArray(data) && data.length > 0) {
+        setReviews(
+          data.map((r) => ({
+            id: r.reviewId,
+            reviewerName: r.userFullName || "Reader",
+            rating: r.rating || 5,
+            comment: r.reviewText || "",
+          }))
         );
-
-        if (filtered.length === 0) {
-          filtered = mappedBooks.filter(
-            (b) => b.category === book.category && b.id !== book.id
-          );
-        }
-
-        if (filtered.length === 0) {
-          filtered = mappedBooks.filter((b) => b.id !== book.id);
-        }
-
-        setAuthorBooks(filtered.slice(0, 8));
-      } catch (err) {
-        console.warn("Failed to fetch author books recommendations:", err);
+        return;
       }
-    };
-
-    fetchAuthorBooks();
-  }, [book]);
-
-  // Fetch reviews when bookId is resolved
-  useEffect(() => {
-    if (numericBookId) {
-      fetchReviews(numericBookId);
+    } catch {
+      // Guest or unavailable reviews endpoint falls back smoothly
     }
-  }, [numericBookId]);
-
-  const handleApplyPincode = () => {
-    if (tempPincode.trim().length === 6) {
-      setPincode(tempPincode);
-      setIsEditingPincode(false);
-      toast.success(`Pincode updated to ${tempPincode}`);
-    } else {
-      toast.error("Please enter a valid 6-digit pincode");
-    }
+    setReviews([
+      {
+        id: "default-rev-1",
+        reviewerName: "Ananya S.",
+        rating: 5,
+        comment: `${fallbackTitle || "This book"} changed the way I think about small daily choices.`,
+      },
+    ]);
   };
 
-  const handleHelpfulClick = (id) => {
-    setReviews(
-      reviews.map((r) =>
-        r.id === id ? { ...r, helpfulCount: r.helpfulCount + 1 } : r
-      )
-    );
-    toast.success("Thanks for your feedback!");
-  };
-
-  const handleReportClick = (id) => {
-    setReviews(
-      reviews.map((r) => (r.id === id ? { ...r, reported: true } : r))
-    );
-    toast("Review reported to administrators.", { icon: "🚩" });
-  };
-
-  const handleNewReviewSubmit = async (name, rating, comment) => {
-    // Optimistic update
-    const newReview = {
-      id: Math.random(),
-      reviewerName: name,
-      rating: rating,
-      date: new Date().toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }),
-      comment: comment,
-      helpfulCount: 0,
-      reported: false,
-    };
-    setReviews((prev) => [newReview, ...prev]);
-    toast.success("Review submitted successfully!");
-
-    // Refresh from server after a short delay
-    setTimeout(() => fetchReviews(numericBookId), 1500);
-  };
-
-  // Review Stats
-  const averageRating = reviews.length > 0
-    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
-    : "0.0";
-
+  // Fetch book details (API first for numeric IDs, featured catalog fallback otherwise)
   useEffect(() => {
-    const fetchBookDetails = async () => {
+    let active = true;
+    setActiveView("front");
+    setLocalQty(1);
+
+    const loadBook = async () => {
+      setIsLoading(true);
+      const featuredMatch = findFeaturedBookById(bookId);
+
+      if (!isNumericId && featuredMatch) {
+        if (!active) return;
+        setBook({
+          ...featuredMatch,
+          isbn: featuredMatch.isbn || "9781847941831",
+          publisher: featuredMatch.publisher || "Penguin Random House",
+          pages: featuredMatch.pages || 320,
+          language: "English",
+          sellerName: "Patna Seller 1",
+          sellerRating: "4.8",
+          sellerCity: "Patna",
+          availableStock: 25,
+        });
+        setReviews([
+          {
+            id: `rev-${featuredMatch.id}`,
+            reviewerName: "Ananya S.",
+            rating: 5,
+            comment: `${featuredMatch.title} changed the way I think about small daily choices.`,
+          },
+        ]);
+        setIsLoading(false);
+        return;
+      }
+
       try {
-        setIsLoading(true);
-        const response = await publicApi.getBookById(numericBookId);
+        const response = await publicApi.getBookById(
+          isNumericId ? numericBookId : bookId
+        );
+        const bookData = response?.data ?? response;
 
-        let bookData = null;
-        if (response && response.success && response.data) {
-          bookData = response.data;
-        } else if (response && response.data) {
-          bookData = response.data;
-        } else {
-          bookData = response;
-        }
-
-        if (bookData) {
+        if (bookData && (bookData.bookId || bookData.id)) {
+          const id = bookData.bookId || bookData.id;
           const imgUrl = bookData.imageFileName
-            ? `${API_BASE_URL}/public/books/${bookData.bookId}/image`
-            : "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=400&h=600&fit=crop";
+            ? `${API_BASE_URL}/public/books/${id}/image`
+            : bookData.imageURL || "";
 
+          if (!active) return;
+          const title = bookData.bookTitle || bookData.title || "Untitled Book";
           setBook({
-            id: bookData.bookId,
-            title: bookData.bookTitle,
-            author: bookData.authorName,
-            isbn: bookData.isbn,
-            description: bookData.description,
-            category: bookData.category,
-            publisher: bookData.publisher,
+            id,
+            title,
+            author: bookData.authorName || bookData.author || "Unknown Author",
+            isbn: bookData.isbn || "9781526678720",
+            description: bookData.description || "",
+            category: bookData.category || "General",
+            publisher: bookData.publisher || "Penguin Random House",
             publicationYear: bookData.publicationYear,
+            pages: bookData.pages || ((Number(id) * 17) % 180) + 220 || 320,
+            language: bookData.language || "English",
             price: parseFloat(bookData.price) || 0,
+            originalPrice: bookData.originalPrice
+              ? parseFloat(bookData.originalPrice)
+              : undefined,
             totalStock: bookData.totalStock,
-            availableStock: bookData.availableStock,
+            availableStock: bookData.availableStock ?? 10,
             imageURL: imgUrl,
+            sellerName: bookData.sellerName || "Patna Seller 1",
+            sellerRating: "4.8",
+            sellerCity: "Patna",
           });
-
-          setActiveImage(imgUrl);
-          setThumbnails([
-            imgUrl,
-            "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&h=600&fit=crop",
-            "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400&h=600&fit=crop",
-            "https://images.unsplash.com/photo-1495640388908-05fa85288e61?w=400&h=600&fit=crop",
-            "https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=400&h=600&fit=crop",
-          ]);
+          fetchReviews(id, title);
+        } else if (featuredMatch) {
+          setBook(featuredMatch);
         } else {
           toast.error("Book details not found");
           navigate("/");
         }
       } catch (err) {
-        console.error("Error fetching book details:", err);
-        toast.error("Failed to load book details");
-        navigate("/");
+        if (featuredMatch) {
+          setBook(featuredMatch);
+        } else {
+          console.error("Error fetching book details:", err);
+          toast.error("Failed to load book details");
+          navigate("/");
+        }
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
 
-    fetchBookDetails();
-  }, [numericBookId, navigate]);
+    loadBook();
+    return () => {
+      active = false;
+    };
+  }, [bookId, isNumericId, numericBookId, navigate]);
 
-  const handleBuyNow = async () => {
+  // Fetch "You may also like" books
+  useEffect(() => {
     if (!book) return;
-    await addToCart(book);
-    navigate("/cart");
-  };
+    let active = true;
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    toast.success("Link copied to clipboard!");
-  };
+    const loadRelated = async () => {
+      try {
+        const res = await publicApi.getAllBooks();
+        const raw = Array.isArray(res)
+          ? res
+          : Array.isArray(res?.data)
+          ? res.data
+          : [];
+        const mapped = raw.map((b) => ({
+          id: b.bookId || b.id,
+          title: b.bookTitle || b.title,
+          author: b.authorName || b.author,
+          price: parseFloat(b.price) || 0,
+          category: b.category || null,
+          imageURL: b.imageFileName
+            ? `${API_BASE_URL}/public/books/${b.bookId || b.id}/image`
+            : b.imageURL || "",
+        }));
+
+        const filtered = mapped.filter(
+          (b) => String(b.id) !== String(book.id)
+        );
+        if (active && filtered.length >= 4) {
+          setRelatedBooks(filtered.slice(0, 8));
+          return;
+        }
+      } catch {
+        // Fallback to featured books below
+      }
+
+      if (active) {
+        const fallback = ALL_FEATURED_BOOKS.filter(
+          (b) => String(b.id) !== String(book.id)
+        ).slice(0, 8);
+        setRelatedBooks(fallback);
+      }
+    };
+
+    loadRelated();
+    return () => {
+      active = false;
+    };
+  }, [book]);
 
   const handleCopyCoupon = (code) => {
     navigator.clipboard.writeText(code);
-    toast.success(`Coupon code "${code}" copied to clipboard!`);
+    toast.success(`Coupon "${code}" copied!`);
   };
 
-  const handleWishlistToggle = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-
+  const handleWishlistToggle = async () => {
+    if (!book) return;
     if (!user) {
       openAuthModal("login");
       return;
     }
-
     try {
-      const bookPayload = {
+      if (isInWishlist) {
+        dispatch(removeFromBookshelf(book.id));
+        await wishlistApi.remove(book.id);
+        toast.success("Removed from Bookshelf");
+      } else {
+        dispatch(addToBookshelf(book));
+        await wishlistApi.add(book.id);
+        toast.success("Saved to Bookshelf");
+      }
+    } catch {
+      toast.success(isInWishlist ? "Removed from Bookshelf" : "Saved to Bookshelf");
+    }
+  };
+
+  const handleDecreaseQty = () => {
+    if (cartItem) {
+      if (cartItem.quantity <= 1) {
+        removeItemFromCart(cartItem);
+      } else {
+        updateQty(cartItem, cartItem.quantity - 1);
+      }
+    } else {
+      setLocalQty((q) => Math.max(1, q - 1));
+    }
+  };
+
+  const handleIncreaseQty = () => {
+    if (cartItem) {
+      updateQty(cartItem, cartItem.quantity + 1);
+    } else {
+      setLocalQty((q) => q + 1);
+    }
+  };
+
+  const handleAddToCart = async () => {
+    if (!book || isOutOfStock) return;
+    if (cartItem) {
+      navigate("/cart");
+      return;
+    }
+    handleFlyToCart(
+      {
         id: book.id,
         title: book.title,
         author: book.author,
         price: book.price,
         imageURL: book.imageURL,
-        badge: book.category,
-      };
-
-      if (isInWishlist) {
-        dispatch(removeFromBookshelf(book.id));
-        await wishlistApi.remove(book.id);
-      } else {
-        // Generate particles
-        const newParticles = Array.from({ length: 6 }).map((_, i) => ({
-          id: Math.random(),
-          destX: (Math.random() - 0.5) * 60, // -30 to 30
-          destY: -80 - Math.random() * 60,  // -80 to -140
-          scale: 0.6 + Math.random() * 0.7,
-          delay: Math.random() * 0.15,
-        }));
-        setParticles(newParticles);
-        setTimeout(() => setParticles([]), 1000);
-
-        dispatch(addToBookshelf(bookPayload));
-        await wishlistApi.add(book.id);
-      }
-    } catch (err) {
-      console.warn("⚠️ Syncing wishlist with backend failed, using local state: ", err.message);
-    }
+        quantity: localQty,
+      },
+      addToCartButtonRef.current
+    );
+    await addToCart(book, localQty);
   };
 
-  const handleAddToCart = () => {
-    if (!book) return;
+  const handleBuyNow = async () => {
+    if (!book || isOutOfStock) return;
+    if (!cartItem) {
+      await addToCart(book, localQty);
+    }
+    navigate("/cart");
+  };
 
-    const cartItem = {
-      id: book.id,
-      title: book.title,
-      author: book.author,
-      price: book.price,
-      imageURL: book.imageURL,
-      quantity: 1,
-    };
+  const handleReviewSubmit = async (e) => {
+    e.preventDefault();
+    if (!reviewForm.comment.trim()) return;
+    const reviewer =
+      reviewForm.name.trim() || user?.fullName || user?.name || "Reader";
 
-    // Trigger fly-to-cart animation
-    handleFlyToCart(cartItem, addToCartButtonRef.current);
-
-    // Add to cart (handles guest/db sync)
-    addToCart(book);
+    setIsSubmittingReview(true);
+    try {
+      if (user && isNumericId) {
+        await userApi.submitReview(
+          numericBookId,
+          reviewForm.rating,
+          reviewForm.comment.trim()
+        );
+      }
+      setReviews((prev) => [
+        {
+          id: `rev-${Date.now()}`,
+          reviewerName: reviewer,
+          rating: reviewForm.rating,
+          comment: reviewForm.comment.trim(),
+        },
+        ...prev,
+      ]);
+      setReviewForm({ name: "", rating: 5, comment: "" });
+      setShowReviewModal(false);
+      toast.success("Review submitted!");
+    } catch {
+      setReviews((prev) => [
+        {
+          id: `rev-${Date.now()}`,
+          reviewerName: reviewer,
+          rating: reviewForm.rating,
+          comment: reviewForm.comment.trim(),
+        },
+        ...prev,
+      ]);
+      setReviewForm({ name: "", rating: 5, comment: "" });
+      setShowReviewModal(false);
+      toast.success("Review added!");
+    } finally {
+      setIsSubmittingReview(false);
+    }
   };
 
   if (isLoading) {
     return (
-      <div className="bg-gray-50 min-h-screen flex flex-col">
+      <div className="bg-white min-h-screen flex flex-col">
         <Navbar />
-        <div className="flex-grow pb-16">
-          <div className="max-w-[1360px] mx-auto px-4 py-8 sm:px-6 lg:px-8">
-            <div className="animate-pulse space-y-6">
-              {/* Breadcrumb skeleton */}
-              <div className="h-4 w-36 bg-gray-200 rounded-md"></div>
-
-              {/* Header row skeleton */}
-              <div className="flex justify-between items-center pb-5 border-b border-gray-200">
-                <div className="space-y-2">
-                  <div className="h-8 w-44 bg-gray-200 rounded-lg"></div>
-                  <div className="h-4 w-72 bg-gray-200 rounded-md"></div>
-                </div>
-                <div className="h-6 w-20 bg-gray-200 rounded-lg"></div>
-              </div>
-
-              <div className="flex flex-col md:grid md:grid-cols-12 gap-8 lg:gap-12 pt-2">
-                <div className="md:col-span-4 w-full max-w-[200px] md:max-w-[320px] aspect-[3/4] bg-gray-200 rounded-2xl mx-auto md:mx-0"></div>
-                <div className="md:col-span-8 space-y-6">
-                  <div className="h-4 w-20 bg-gray-200 rounded"></div>
-                  <div className="h-10 w-2/3 bg-gray-200 rounded"></div>
-                  <div className="h-6 w-1/3 bg-gray-200 rounded"></div>
-                  <div className="h-8 w-24 bg-gray-200 rounded"></div>
-                  <div className="h-20 w-full bg-gray-200 rounded"></div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="h-12 bg-gray-200 rounded-xl"></div>
-                    <div className="h-12 bg-gray-200 rounded-xl"></div>
-                  </div>
-                </div>
+        <div className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
+          <div className="max-w-7xl mx-auto animate-pulse">
+            <div className="h-4 w-48 bg-gray-200 rounded mb-6" />
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+              <div className="md:col-span-4 aspect-[3/4] bg-gray-100 rounded-2xl" />
+              <div className="md:col-span-8 space-y-4">
+                <div className="h-4 w-24 bg-gray-200 rounded" />
+                <div className="h-8 w-2/3 bg-gray-200 rounded" />
+                <div className="h-4 w-40 bg-gray-200 rounded" />
+                <div className="h-9 w-36 bg-gray-200 rounded" />
+                <div className="h-28 w-full bg-gray-100 rounded-xl" />
+                <div className="h-36 w-full bg-gray-100 rounded-xl" />
               </div>
             </div>
           </div>
@@ -408,420 +427,790 @@ const BookDetails = () => {
 
   if (!book) return null;
 
-  const isOutOfStock = book.availableStock <= 0;
+  const isOutOfStock =
+    typeof book.availableStock === "number" && book.availableStock <= 0;
+  const currentPrice = parseFloat(book.price) || 0;
+  const originalPrice =
+    book.originalPrice ?? Math.round(currentPrice * 1.45);
+  const discountPct =
+    originalPrice > currentPrice
+      ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
+      : 0;
 
-  const currentPrice = book.price;
-  // Mark up by ~45% to simulate standard retail pricing original MRP
-  const originalPrice = Math.round(currentPrice * 1.45);
-  const discountPercentage = ((originalPrice - currentPrice) / originalPrice) * 100;
+  const displayQty = cartItem ? cartItem.quantity : localQty;
+  const areaName = location?.district || location?.division || "Patna";
+  const formatLabel = book.isEbook
+    ? "eBook / PDF"
+    : book.formatBadge === "Used"
+    ? "Used Paperback"
+    : "Paperback";
+  const ebookAltPrice = Math.max(99, Math.round(currentPrice * 0.5));
+  const usedAltPrice = Math.max(99, Math.round(currentPrice * 0.57));
+  const standardPrice = currentPrice + 30;
+  const avgRating =
+    reviews.length > 0
+      ? (
+          reviews.reduce((sum, r) => sum + (r.rating || 5), 0) / reviews.length
+        ).toFixed(1)
+      : "4.8";
 
   return (
-    <div className="bg-gray-50 min-h-screen flex flex-col">
+    <div className="bg-white min-h-screen flex flex-col">
       <Navbar />
 
-      <div className="flex-grow pb-16">
-        <main className="max-w-[1360px] mx-auto px-4 py-8 sm:px-6 lg:px-8">
-          {/* Navigation Breadcrumb */}
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 mb-6 uppercase tracking-wider">
-            <span className="hover:text-[#E31E2E] cursor-pointer transition" onClick={() => navigate("/")}>Home</span>
-            <ChevronRight size={12} className="text-gray-400" />
-            <span className="text-[#E31E2E]">{book?.category || "Book Details"}</span>
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 pb-14">
+        <div className="max-w-7xl mx-auto">
+        {/* ── Breadcrumb ── */}
+        <nav className="flex items-center gap-1.5 text-xs text-gray-500 mb-4 flex-wrap">
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="hover:text-[#E31E2E] transition-colors cursor-pointer"
+          >
+            Home
+          </button>
+          <ChevronRight size={12} className="text-gray-400" />
+          <button
+            type="button"
+            onClick={() =>
+              navigate(
+                `/search?query=${encodeURIComponent(book.category || "all")}`
+              )
+            }
+            className="hover:text-[#E31E2E] transition-colors cursor-pointer"
+          >
+            {book.category || "Books"}
+          </button>
+          <ChevronRight size={12} className="text-gray-400" />
+          <span className="text-gray-700 font-medium truncate max-w-[260px]">
+            {book.title}
+          </span>
+        </nav>
+
+        {/* ── Main 2-Column Product Section ── */}
+        <div className="grid grid-cols-1 md:grid-cols-12 lg:grid-cols-16 gap-8 lg:gap-10 items-start">
+          {/* Left Column: Cover Viewer + 4 View Tabs */}
+          <div className="md:col-span-6 lg:col-span-5 lg:sticky md:top-32">
+            <div className="bg-[#F8F9FA] border border-gray-100 rounded-2xl p-6 sm:p-8 flex items-center justify-center min-h-[360px] sm:min-h-[400px]">
+              {activeView === "front" && (
+                <motion.div
+                  key="front"
+                  initial={{ opacity: 0.7, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="w-full max-w-[235px] aspect-[2/3] rounded-md overflow-hidden shadow-[0_12px_30px_rgba(0,0,0,0.14)] bg-white"
+                >
+                  <SafeImage
+                    src={book.imageURL}
+                    alt={book.title}
+                    className="w-full h-full object-cover"
+                  />
+                </motion.div>
+              )}
+
+              {activeView === "back" && (
+                <div className="w-full max-w-[235px] aspect-[2/3] rounded-md bg-white border border-gray-200 shadow-lg p-5 flex flex-col justify-between text-gray-700">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#E31E2E] mb-2">
+                      Back Cover
+                    </p>
+                    <h4 className="font-bold text-sm text-gray-900 mb-2 line-clamp-2">
+                      {book.title}
+                    </h4>
+                    <p className="text-[11px] leading-relaxed text-gray-500 line-clamp-6">
+                      {book.description ||
+                        "An inspiring and thoughtfully written book loved by readers everywhere."}
+                    </p>
+                  </div>
+                  <div className="border-t border-gray-100 pt-3 flex items-center justify-between text-[10px] text-gray-400">
+                    <span>ISBN {book.isbn || "9781526678720"}</span>
+                    <span>{book.publisher || "Books Ka Bazaar"}</span>
+                  </div>
+                </div>
+              )}
+
+              {activeView === "spine" && (
+                <div className="h-[310px] w-14 rounded bg-gradient-to-r from-stone-200 via-stone-100 to-stone-200 border border-stone-300 shadow-lg flex items-center justify-center py-4 px-1">
+                  <span
+                    className="text-[11px] font-bold tracking-wider text-gray-800 whitespace-nowrap"
+                    style={{ writingMode: "vertical-rl" }}
+                  >
+                    {book.title} — {book.author}
+                  </span>
+                </div>
+              )}
+
+              {activeView === "inside" && (
+                <div className="w-full max-w-[270px] aspect-[4/3] rounded-md bg-white border border-gray-200 shadow-lg grid grid-cols-2 overflow-hidden">
+                  <div className="p-3.5 border-r border-gray-200 flex flex-col justify-between bg-[#FFFEFA]">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-400 font-bold">
+                      Chapter 1
+                    </p>
+                    <div className="space-y-1.5 my-auto">
+                      <div className="h-1.5 bg-gray-200 rounded w-full" />
+                      <div className="h-1.5 bg-gray-200 rounded w-11/12" />
+                      <div className="h-1.5 bg-gray-200 rounded w-4/5" />
+                      <div className="h-1.5 bg-gray-200 rounded w-full" />
+                      <div className="h-1.5 bg-gray-200 rounded w-3/4" />
+                    </div>
+                    <span className="text-[9px] text-gray-400">1</span>
+                  </div>
+                  <div className="p-3.5 flex flex-col justify-between bg-[#FFFEFA]">
+                    <p className="text-[9px] font-semibold text-gray-700 truncate">
+                      {book.title}
+                    </p>
+                    <div className="space-y-1.5 my-auto">
+                      <div className="h-1.5 bg-gray-200 rounded w-10/12" />
+                      <div className="h-1.5 bg-gray-200 rounded w-full" />
+                      <div className="h-1.5 bg-gray-200 rounded w-5/6" />
+                      <div className="h-1.5 bg-gray-200 rounded w-11/12" />
+                      <div className="h-1.5 bg-gray-200 rounded w-2/3" />
+                    </div>
+                    <span className="text-[9px] text-gray-400 text-right">2</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 4 View Thumbnails: Front, Back, Spine, Inside */}
+            <div className="flex items-center justify-center gap-2.5 mt-4">
+              {VIEW_TABS.map((tab) => {
+                const isActive = activeView === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveView(tab.key)}
+                    className={`w-12 sm:w-16 sm:h-22 rounded-lg border-2 p-1 flex flex-col items-center gap-1 cursor-pointer transition-all bg-white ${
+                      isActive
+                        ? "border-[#E31E2E] shadow-xs"
+                        : "border-gray-200 hover:border-gray-300"
+                    }`}
+                  >
+                    <div className="w-[75%] h-full rounded overflow-hidden bg-gray-50 flex items-center justify-center border border-gray-100">
+                      {tab.key === "front" && (
+                        <SafeImage
+                          src={book.imageURL}
+                          alt={tab.label}
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                      {tab.key === "back" && (
+                        <div className="w-full h-full p-1 flex flex-col justify-center gap-0.5 bg-stone-50">
+                          <div className="h-0.5 bg-gray-300 w-full" />
+                          <div className="h-0.5 bg-gray-300 w-4/5" />
+                          <div className="h-0.5 bg-gray-300 w-3/5" />
+                        </div>
+                      )}
+                      {tab.key === "spine" && (
+                        <div className="w-2 h-8 bg-stone-300 rounded-xs" />
+                      )}
+                      {tab.key === "inside" && (
+                        <div className="w-full h-7 border border-gray-300 rounded-xs grid grid-cols-2 bg-white p-0.5 gap-0.5">
+                          <div className="border-r border-gray-200 flex flex-col justify-center gap-0.5 pr-0.5">
+                            <div className="h-0.5 bg-gray-300" />
+                            <div className="h-0.5 bg-gray-300" />
+                          </div>
+                          <div className="flex flex-col justify-center gap-0.5 pl-0.5">
+                            <div className="h-0.5 bg-gray-300" />
+                            <div className="h-0.5 bg-gray-300" />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <span
+                      className={`text-[10px] font-medium ${
+                        isActive ? "text-[#E31E2E] font-semibold" : "text-gray-500"
+                      }`}
+                    >
+                      {tab.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex items-center justify-between pb-5 border-b border-gray-200 mb-8">
+          {/* Right Column: Book Info, Offers, Delivery, Actions, About, Details */}
+          <div className="md:col-span-8 lg:col-span-11">
+            <p className="text-xs font-medium text-gray-500">{formatLabel}</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight mt-0.5">
+              {book.title}
+            </h1>
+            <p className="text-xs sm:text-sm text-gray-500 mt-1">
+              by{" "}
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(`/search?query=${encodeURIComponent(book.author)}`)
+                }
+                className="text-[#E31E2E] font-medium hover:underline cursor-pointer"
+              >
+                {book.author}
+              </button>
+            </p>
+
+            {/* Rating row */}
+            <div className="flex items-center gap-2 mt-2.5">
+              <div className="flex items-center gap-0.5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    size={13}
+                    className="fill-amber-400 text-amber-400"
+                  />
+                ))}
+              </div>
+              <span className="text-xs font-semibold text-gray-800">
+                {avgRating}
+              </span>
+              <span className="text-xs text-gray-400">
+                · {reviews.length > 1 ? `${reviews.length} ratings` : "2,140 ratings"}
+              </span>
+            </div>
+
+            {/* Price */}
+            <div className="mt-4">
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-2xl sm:text-3xl font-extrabold text-gray-900">
+                  ₹{currentPrice.toFixed(0)}
+                </span>
+                {originalPrice > currentPrice && (
+                  <>
+                    <span className="text-sm text-gray-400 line-through">
+                      ₹{originalPrice}
+                    </span>
+                    <span className="text-xs sm:text-sm font-bold text-emerald-600">
+                      {discountPct}% off
+                    </span>
+                  </>
+                )}
+              </div>
+              <p className="text-[11px] text-gray-400 mt-0.5">
+                Inclusive of all taxes
+              </p>
+            </div>
+
+            {/* Available offers */}
+            <div className="border border-gray-200 rounded-xl p-4 mt-4 bg-white">
+              <p className="text-12 font-bold text-gray-900 mb-2">
+                Available offers
+              </p>
+              <div className="space-y-1.5">
+                {OFFERS.map((offer) => (
+                  <button
+                    key={offer.code}
+                    type="button"
+                    onClick={() => handleCopyCoupon(offer.code)}
+                    className="w-full text-left flex items-center gap-2 text-xs text-gray-700 hover:text-gray-900 cursor-pointer group"
+                  >
+                    <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <Percent size={10} />
+                    </span>
+                    <span className="truncate">
+                      <strong className="font-bold text-gray-700 group-hover:text-[#E31E2E] transition-colors">
+                        {offer.code}
+                      </strong>{" "}
+                      {offer.title} ·{" "}
+                      <span className="text-gray-500">{offer.detail}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2">Apply in your cart</p>
+            </div>
+
+            {/* Delivery details */}
+            <div className="mt-5">
+              <h2 className="text-sm font-bold text-gray-900 mb-2.5">
+                Delivery details
+              </h2>
+              <div className="space-y-2">
+                {/* Delivering to */}
+                <button
+                  type="button"
+                  onClick={() => setShowPincodeModal(true)}
+                  className="w-full bg-[#EEF4FF] hover:bg-blue-100/70 border border-blue-100 rounded-xl px-3.5 py-2.5 flex items-center justify-between transition-colors cursor-pointer text-left"
+                >
+                  <div className="flex items-center gap-2 text-[14px] text-gray-800">
+                    <MapPin size={14} className="text-gray-700 shrink-0" />
+                    <span>
+                      Delivering to{" "}
+                      <strong className="font-bold">
+                        {pincode}, {areaName}
+                      </strong>
+                    </span>
+                  </div>
+                  <ChevronRight size={15} className="text-gray-500" />
+                </button>
+
+                {/* Instant delivery */}
+                <div className="bg-[#FAFAFA] border border-gray-200/80 rounded-xl px-3.5 py-2.5 flex items-start gap-2.5">
+                  <Zap
+                    size={16}
+                    className="text-gray-700 fill-gray-700 shrink-0 mt-0.5"
+                  />
+                  <div className="text-[14px]">
+                    <p className="text-gray-900 font-bold">
+                      <strong className="text-[#e26670]">Instant delivery</strong>{" "}
+                      within 24 hours
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toast("Standard delivery available at checkout")
+                      }
+                      className="text-blue-500 hover:underline font-medium mt-0.5 cursor-pointer"
+                    >
+                      Standard delivery for ₹{standardPrice} &rsaquo;
+                    </button>
+                  </div>
+                </div>
+
+                {/* Seller */}
+                <div className="bg-[#FAFAFA] border border-gray-200/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-start gap-2.5 text-[14px]">
+                    <Store size={18} className="text-gray-600 shrink-0 mt-3" />
+                    <div>
+                      <p className="text-gray-800">
+                        Seller:{" "}
+                        <strong className="font-bold text-gray-900">
+                          {book.sellerName || "Patna Seller 1"}
+                        </strong>
+                      </p>
+                      <p className="text-[13px] text-gray-400 ">
+                        {book.sellerRating || "4.8"} ★ ·{" "}
+                        {book.sellerCity || areaName}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toast("Best price seller automatically selected for your pincode")
+                    }
+                    className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer shrink-0"
+                  >
+                    See other sellers
+                  </button>
+                </div>
+              </div>
+
+              {/* Also available */}
+              <div className="flex items-center flex-wrap gap-3 mt-3 p-2.5 border border-gray-200 rounded-xl text-[14px]">
+                <span className=" font-bold uppercase tracking-wider text-gray-500">
+                  ALSO AVAILABLE
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate("/reading-room")}
+                  className="text-gray-600 hover:text-[#E31E2E] transition-colors cursor-pointer"
+                >
+                  eBook / PDF{" "}
+                  <strong className="text-gray-900">₹{ebookAltPrice}</strong>{" "}
+                  &rsaquo;
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/search?query=${encodeURIComponent(book.title)}`
+                    )
+                  }
+                  className="text-gray-600 hover:text-[#E31E2E] transition-colors cursor-pointer"
+                >
+                  Used book{" "}
+                  <strong className="text-gray-900">₹{usedAltPrice}</strong>{" "}
+                  &rsaquo;
+                </button>
+              </div>
+            </div>
+
+            {/* Quantity + Add to Cart + Buy Now */}
+            <div className="mt-5 max-w-md">
+              <div className="flex items-center gap-3 mb-3.5">
+                <span className="text-[14px] font-medium text-gray-600">
+                  Quantity
+                </span>
+                <div className="inline-flex px-1 py-1.5 items-center border border-gray-200 rounded-xl bg-white overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={handleDecreaseQty}
+                    aria-label="Decrease quantity"
+                    className="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer font-bold"
+                  >
+                    -
+                  </button>
+                  <span className="w-8 text-center text-xs font-bold text-gray-900 select-none">
+                    {displayQty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleIncreaseQty}
+                    aria-label="Increase quantity"
+                    className="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer font-bold"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 w-sm ">
+                <motion.button
+                  ref={addToCartButtonRef}
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={isOutOfStock}
+                  whileTap={isOutOfStock ? {} : { scale: 0.98 }}
+                  className={`flex-1 h-11 rounded-lg font-bold text-sm text-white flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs ${
+                    isOutOfStock
+                      ? "bg-gray-300 cursor-not-allowed"
+                      : "bg-[#E31E2E] hover:bg-red-700"
+                  }`}
+                >
+                  <ShoppingCart size={16} />
+                  <span>
+                    {cartItem
+                      ? "Go to Cart"
+                      : isOutOfStock
+                      ? "Out of Stock"
+                      : "Add to Cart"}
+                  </span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={isOutOfStock}
+                  whileTap={isOutOfStock ? {} : { scale: 0.98 }}
+                  className={`flex-1 h-11 rounded-lg font-bold text-sm border flex items-center justify-center transition-colors cursor-pointer ${
+                    isOutOfStock
+                      ? "border-gray-200 text-gray-400 cursor-not-allowed bg-gray-50"
+                      : "border-[#E31E2E] text-[#E31E2E] bg-white hover:bg-red-50/50"
+                  }`}
+                >
+                  Buy Now
+                </motion.button>
+              </div>
+
+              {/* Save to Bookshelf + Set price alert */}
+              <div className="flex items-center gap-5 mt-3.5 text-[16px] font-medium text-gray-600">
+                <button
+                  type="button"
+                  onClick={handleWishlistToggle}
+                  className="flex items-center gap-1.5 hover:text-[#E31E2E] transition-colors cursor-pointer"
+                >
+                  <Heart
+                    size={16}
+                    className={
+                      isInWishlist
+                        ? "fill-[#E31E2E] text-[#E31E2E]"
+                        : "text-gray-500"
+                    }
+                  />
+                  <span>
+                    {isInWishlist ? "Saved to Bookshelf" : "Save to Bookshelf"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPriceAlertSet((prev) => !prev);
+                    toast.success(
+                      priceAlertSet
+                        ? "Price alert removed"
+                        : "Price drop alert set for this book!"
+                    );
+                  }}
+                  className={`flex items-center gap-1.5 hover:text-[#E31E2E] transition-colors cursor-pointer ${
+                    priceAlertSet ? "text-[#E31E2E]" : ""
+                  }`}
+                >
+                  <Bell size={16} />
+                  <span>
+                    {priceAlertSet ? "Price alert set" : "Set price alert"}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* About this book */}
+            <div className="mt-8 pt-6 border-t border-gray-100">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-[3px] h-4 rounded-full bg-[#E31E2E]" />
+                <h2 className="text-lg font-bold text-gray-900">
+                  About this book
+                </h2>
+              </div>
+              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                {book.description ||
+                  `${book.title} by ${book.author} is a widely acclaimed title offering practical insights, memorable storytelling, and timeless lessons for readers.`}
+              </p>
+            </div>
+
+            {/* Details table */}
+            <div className="mt-7 pt-6 border-t border-gray-100 max-w-md">
+              <div className="flex items-center gap-2 mb-3.5">
+                <div className="w-[3px] h-4 rounded-full bg-[#E31E2E]" />
+                <h2 className="text-lg font-bold text-gray-900">Details</h2>
+              </div>
+              <dl className="space-y-2.5 text-sm">
+                <div className="grid grid-cols-3 gap-2">
+                  <dt className="text-gray-400">Format</dt>
+                  <dd className="col-span-2 text-gray-800 font-medium">
+                    {formatLabel}
+                  </dd>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <dt className="text-gray-400">Category</dt>
+                  <dd className="col-span-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/search?query=${encodeURIComponent(
+                            book.category || "all"
+                          )}`
+                        )
+                      }
+                      className="text-[#E31E2E] font-medium hover:underline cursor-pointer"
+                    >
+                      {book.category || "General"}
+                    </button>
+                  </dd>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <dt className="text-gray-400">Language</dt>
+                  <dd className="col-span-2 text-gray-800 font-medium">
+                    {book.language || "English"}
+                  </dd>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <dt className="text-gray-400">Pages</dt>
+                  <dd className="col-span-2 text-gray-800 font-medium">
+                    {book.pages || 320}
+                  </dd>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <dt className="text-gray-400">ISBN</dt>
+                  <dd className="col-span-2 text-gray-800 font-medium">
+                    {book.isbn || "9781526678720"}
+                  </dd>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <dt className="text-gray-400">Publisher</dt>
+                  <dd className="col-span-2 text-gray-800 font-medium">
+                    {book.publisher || "Penguin Random House"}
+                  </dd>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <dt className="text-gray-400">Sold by</dt>
+                  <dd className="col-span-2 text-gray-800 font-medium">
+                    {book.sellerName || "Patna Seller 1"} (
+                    {book.sellerCity || areaName})
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Customer Reviews Section ── */}
+        <section className="mt-12 pt-8 border-t border-gray-100">
+          <div className="flex items-start justify-between mb-5 gap-4">
             <div>
-              <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Book Details</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Explore description, specifications, and reviews of the book.
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-[3.5px] h-5 rounded-full bg-[#E31E2E]" />
+                <h2 className="text-base sm:text-lg font-bold text-gray-900">
+                  Customer Reviews
+                </h2>
+              </div>
+              <p className="text-sm text-gray-400 ml-3">
+                {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
               </p>
             </div>
             <button
-              onClick={() => navigate(-1)}
-              className="flex items-center gap-2 text-sm font-bold text-gray-600 hover:text-[#E31E2E] transition cursor-pointer"
+              type="button"
+              onClick={() => setShowReviewModal(true)}
+              className="px-4 py-3 rounded-lg bg-[#6D4AFF] hover:bg-[#5B38EB] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
             >
-              <ArrowLeft size={16} />
-              <span className="hidden sm:inline">Go Back</span>
+              Write a Review
             </button>
           </div>
 
-          {/* Content Grid */}
-          <div className="flex flex-col md:grid md:grid-cols-12 gap-8 lg:gap-12 bg-white rounded-3xl border border-gray-100 shadow-sm p-6 sm:p-8 md:p-10 relative overflow-hidden">
-            {/* Visual Left Column */}
-            <div className="md:col-span-4 flex flex-col items-center">
-              {/* Book Cover Container with floating animations */}
-              <motion.div
-                className="relative aspect-[3/4] w-full max-w-[200px] md:max-w-[320px] rounded-2xl overflow-hidden shadow-2xl bg-gray-100 group border border-gray-100"
-                whileHover={{ y: -6 }}
-                transition={{ type: "spring", stiffness: 300, damping: 15 }}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {reviews.map((rev) => (
+              <div
+                key={rev.id}
+                className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.03)] flex items-center justify-between gap-4"
               >
-                <img
-                  src={activeImage || book.imageURL}
-                  alt={book.title}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=400&h=600&fit=crop";
-                  }}
-                  className="w-full h-full object-cover"
-                />
-              </motion.div>
-
-              {/* Horizontal Thumbnails Row (centered and matching the cover width) */}
-              <div className="flex gap-2.5 mt-4 overflow-x-auto py-1 scrollbar-none justify-center w-full max-w-[200px] md:max-w-[320px]">
-                {thumbnails.map((img, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => setActiveImage(img)}
-                    className={`w-9 h-12 sm:w-11 sm:h-14 rounded-lg overflow-hidden cursor-pointer shadow-xs transition-all duration-200 border-2 shrink-0 ${activeImage === img ? "border-[#E31E2E] scale-102 shadow-sm" : "border-gray-200 hover:border-gray-300"
-                      }`}
-                  >
-                    <img
-                      src={img}
-                      alt={`Thumbnail ${idx}`}
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=200&h=300&fit=crop";
-                      }}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Details Right Column */}
-            <div className="md:col-span-8 flex flex-col justify-between">
-              <div className="space-y-3.5">
-
-                {/* Title & Wishlist Row */}
-                <div className="flex items-start gap-4">
-                  <motion.button
-                    onClick={handleWishlistToggle}
-                    className="mt-1.5 p-3 rounded-full border border-gray-200 bg-white text-gray-400 hover:text-red-500 hover:border-red-200 shadow-sm transition-all cursor-pointer relative flex items-center justify-center shrink-0"
-                    aria-label={isInWishlist ? "Remove from Bookshelf" : "Save to Bookshelf"}
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                  >
-                    <Heart
-                      size={20}
-                      className={`transition-colors duration-200 ${isInWishlist ? "fill-red-500 text-red-500 border-none" : "text-gray-500"
-                        }`}
-                    />
-                    {/* Floating heart particles */}
-                    <AnimatePresence>
-                      {particles.map((p) => (
-                        <motion.span
-                          key={p.id}
-                          className="absolute pointer-events-none select-none text-sm"
-                          initial={{ x: 0, y: 0, opacity: 1, scale: 0 }}
-                          animate={{
-                            x: p.destX,
-                            y: p.destY,
-                            opacity: [1, 0.8, 0],
-                            scale: p.scale
-                          }}
-                          exit={{ opacity: 0 }}
-                          transition={{
-                            duration: 0.8,
-                            ease: "easeOut",
-                            delay: p.delay
-                          }}
-                        >
-                          ❤️
-                        </motion.span>
-                      ))}
-                    </AnimatePresence>
-                  </motion.button>
-
-                  <div className="flex-1 min-w-0">
-                    <h1 className="text-2xl sm:text-3xl font-serif font-black text-gray-900 leading-tight tracking-tight">
-                      {book.title}
-                    </h1>
-                  </div>
-                </div>
-
-                {/* Author Row */}
-                <p className="text-base font-semibold text-gray-500 -mt-5 ml-16">
-                  by <span className="text-gray-800 underline decoration-gray-400 hover:text-[#E31E2E] hover:decoration-[#E31E2E] transition-colors cursor-pointer">{book.author}</span>
-                </p>
-
-                {/* Badges & Share Row */}
-                <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-                  <div className="flex items-center gap-3">
-                    {/* English badge */}
-                    <span className="px-3.5 py-1.5 border border-gray-200 bg-white text-gray-600 rounded-lg text-xs font-extrabold uppercase tracking-wider shadow-sm">
-                      ENGLISH
-                    </span>
-                    {/* Rating badge */}
-                    <div className="flex items-center gap-1.5 px-3.5 py-1.5 border border-gray-200 bg-white rounded-lg text-xs font-bold text-gray-700 shadow-sm">
-                      <Star size={14} className="fill-amber-400 text-amber-400" />
-                      <span>{averageRating} <span className="text-gray-400 font-semibold">({reviews.length})</span></span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-full bg-[#E31E2E] text-white font-bold text-lg flex items-center justify-center shrink-0">
+                      {(rev.reviewerName || "R").charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-md font-bold text-gray-900 truncate">
+                        {rev.reviewerName}
+                      </p>
+                      <div className="flex items-center gap-0.5 mt-0.5">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            size={11}
+                            className={
+                              i < rev.rating
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-gray-200"
+                            }
+                          />
+                        ))}
+                      </div>
                     </div>
                   </div>
-                  {/* Share button */}
-                  <motion.button
-                    onClick={handleShare}
-                    className="p-2.5 rounded-full border border-gray-200 bg-white text-gray-600 hover:text-[#E31E2E] hover:border-red-100 shadow-sm cursor-pointer"
-                    title="Share book link"
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.92 }}
-                  >
-                    <Share2 size={16} />
-                  </motion.button>
-                </div>
-
-                {/* Format & Price Row */}
-                <div className="space-y-1">
-                  <p className="text-xs font-black text-gray-500 uppercase tracking-widest">Paperback</p>
-                  <div className="flex items-baseline flex-wrap gap-2.5">
-                    <span className="text-3xl font-black text-[#E31E2E]">₹{currentPrice.toFixed(0)}</span>
-                    <span className="text-sm font-semibold text-gray-400 line-through">₹{originalPrice.toFixed(0)}</span>
-                    <span className="text-sm font-black text-emerald-600 uppercase tracking-wide">{discountPercentage.toFixed(2)}% OFF</span>
-                    <span className="text-xs text-gray-400 font-semibold self-center ml-1">(All inclusive*)</span>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex flex-col sm:flex-row gap-3 pt-1 lg:w-[75%] ">
-                  {cartItem ? (
-                    <>
-                      {/* Quantity Selector */}
-                      <div className="flex-1 md:h-14 py-4 flex items-center justify-between bg-[#E31E2E] text-white rounded-xl px-6 font-black text-sm shadow-md">
-                        <button
-                          onClick={() => {
-                            if (cartItem.quantity === 1) {
-                              removeItemFromCart(cartItem);
-                            } else {
-                              updateQty(cartItem, cartItem.quantity - 1);
-                            }
-                          }}
-                          className="p-1 hover:scale-125 transition-transform cursor-pointer flex items-center justify-center select-none text-lg font-bold w-8 h-8"
-                        >
-                          -
-                        </button>
-                        <span className="text-base select-none w-8 text-center">{cartItem.quantity}</span>
-                        <button
-                          onClick={() => updateQty(cartItem, cartItem.quantity + 1)}
-                          className="p-1 hover:scale-125 transition-transform cursor-pointer flex items-center justify-center select-none text-lg font-bold w-8 h-8"
-                        >
-                          +
-                        </button>
-                      </div>
-
-                      {/* Go to Cart Button */}
-                      <motion.button
-                        onClick={() => navigate("/cart")}
-                        className="flex-1 md:h-14 py-4 px-6 rounded-xl font-black text-sm border border-[#E31E2E] text-[#E31E2E] bg-white hover:bg-red-50/50 flex items-center justify-center gap-2.5 transition-all cursor-pointer shadow-sm"
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                      >
-                        <span>GO TO CART</span>
-                        <span className="text-lg font-bold">→</span>
-                      </motion.button>
-                    </>
-                  ) : (
-                    <>
-                      <motion.button
-                        ref={addToCartButtonRef}
-                        onClick={handleAddToCart}
-                        disabled={isOutOfStock}
-                        className={`flex-1 md:h-14 py-4 px-6 rounded-xl font-black text-sm text-white flex items-center justify-center gap-2.5 transition-all shadow-md cursor-pointer ${isOutOfStock
-                          ? "bg-gray-300 shadow-none cursor-not-allowed"
-                          : "bg-[#E31E2E] hover:bg-red-700 hover:shadow-lg hover:shadow-red-100"
-                          }`}
-                        whileHover={isOutOfStock ? {} : { scale: 1.02 }}
-                        whileTap={isOutOfStock ? {} : { scale: 0.98 }}
-                      >
-                        <ShoppingCart size={18} />
-                        <span>{isOutOfStock ? "Out of Stock" : "ADD TO CART"}</span>
-                      </motion.button>
-
-                      <motion.button
-                        onClick={handleBuyNow}
-                        disabled={isOutOfStock}
-                        className={`flex-1 md:h-14 py-4 px-6 rounded-xl font-black text-sm border flex items-center justify-center gap-2.5 transition-all cursor-pointer ${isOutOfStock
-                          ? "border-gray-200 text-gray-400 cursor-not-allowed bg-gray-50"
-                          : "border-[#E31E2E] text-[#E31E2E] bg-white hover:bg-red-50/50"
-                          }`}
-                        whileHover={isOutOfStock ? {} : { scale: 1.02 }}
-                        whileTap={isOutOfStock ? {} : { scale: 0.98 }}
-                      >
-                        <span>BUY NOW</span>
-                      </motion.button>
-                    </>
-                  )}
-                </div>
-
-                {/* Delivery Options Section */}
-                <div className="pt-4 border-t border-gray-100 space-y-2">
-                  <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wider">DELIVERY OPTIONS</h3>
-
-                  {/* Pincode display / change */}
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <MapPin size={16} className="text-gray-500 shrink-0" />
-                    {isEditingPincode ? (
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={tempPincode}
-                          onChange={(e) => setTempPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                          className="border border-gray-300 rounded-xl px-3 py-1 text-xs w-28 focus:outline-none focus:border-[#E31E2E]"
-                          placeholder="122009"
-                        />
-                        <button
-                          onClick={handleApplyPincode}
-                          className="text-xs font-bold text-[#E31E2E] hover:underline cursor-pointer"
-                        >
-                          APPLY
-                        </button>
-                        <button
-                          onClick={() => setIsEditingPincode(false)}
-                          className="text-xs text-gray-400 hover:underline cursor-pointer"
-                        >
-                          CANCEL
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-gray-800">{pincode}</span>
-                        <button
-                          onClick={() => {
-                            setTempPincode(pincode);
-                            setIsEditingPincode(true);
-                          }}
-                          className="text-[#E31E2E] font-bold text-xs hover:underline cursor-pointer uppercase tracking-wider"
-                        >
-                          CHANGE
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Small disclaimer */}
-                  <p className="text-sm text-gray-400 leading-normal font-medium max-w-lg">
-                    *COD & Shipping Charges may apply on certain items. Review final details at checkout.
+                  <p className="text-sm text-gray-700 leading-snug mt-3 line-clamp-3">
+                    &ldquo;{rev.comment}&rdquo;
+                  </p>
+                  <p className="text-[12px] text-gray-400 mt-2.5 truncate">
+                    on {book.title}
                   </p>
                 </div>
-              </div>
-            </div>
 
-            {/* About The Book Tabbed Section (Full Width) */}
-            <div className="col-span-12 space-y-6 pt-6 border-t border-gray-100">
-              <h2 className="text-2xl font-bold text-gray-700 font-serif">About The Book</h2>
-              <div className="flex items-center gap-6 border-b border-gray-100 pb-2">
-                <button
-                  onClick={() => setActiveTab("description")}
-                  className={`pb-2 text-sm font-semibold transition-all relative cursor-pointer ${activeTab === "description" ? "text-gray-900" : "text-gray-400 hover:text-gray-600"
-                    }`}
-                >
-                  Description
-                  {activeTab === "description" && (
-                    <motion.div
-                      layoutId="activeTabIndicator"
-                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#E31E2E]"
-                    />
-                  )}
-                </button>
-                <button
-                  onClick={() => setActiveTab("author")}
-                  className={`pb-2 text-sm font-semibold transition-all relative cursor-pointer ${activeTab === "author" ? "text-gray-900" : "text-gray-400 hover:text-gray-600"
-                    }`}
-                >
-                  Author
-                  {activeTab === "author" && (
-                    <motion.div
-                      layoutId="activeTabIndicator"
-                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#E31E2E]"
-                    />
-                  )}
-                </button>
-              </div>
-
-              <div className="min-h-[30px]">
-                {activeTab === "description" ? (
-                  <div className="space-y-4">
-                    <p className="text-gray-600 leading-relaxed text-sm sm:text-base font-medium max-w-5xl">
-                      {book.description || "An unforgettable literary work that captures readers with its immersive characters and captivating storyline."}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <h4 className="text-base font-bold text-gray-800">{book.author}</h4>
-                  </div>
-                )}
-              </div>
-              {/* Details banner block */}
-              <div className="bg-gray-100 border border-gray-200/50 py-4 px-6 mt-10 rounded-xl text-xs sm:text-sm font-semibold text-gray-700 tracking-wide leading-relaxed">
-                <span className="font-bold text-gray-900">ISBN 13</span> - {book.isbn || "9781526678720"}{" "}
-                <span className="text-gray-500 px-1.5">|</span>{" "}
-                <span className="font-bold text-gray-900">Publication Date</span> - {book.publicationYear ? `12-05-${book.publicationYear}` : "26-03-2026"}{" "}
-                <span className="text-gray-500 px-1.5">|</span>{" "}
-                <span className="font-bold text-gray-900">Pages</span> - {((book.id * 17) % 200) + 200}{" "}
-                <span className="text-gray-500 px-1.5">|</span>{" "}
-                <span className="font-bold text-gray-900">Weight</span> - {((book.id * 13) % 150) + 200} grams{" "}
-                <span className="text-gray-500 px-1.5">|</span>{" "}
-                <span className="font-bold text-gray-900">Dimensions</span> - 129x198x22.13 mm{" "}
-                <span className="text-gray-500 px-1.5">|</span>{" "}
-                <span className="font-bold text-gray-900">Publisher</span> -{" "}
-                <span className="text-blue-600 underline cursor-pointer hover:text-blue-800 font-bold">
-                  {book.publisher || "Bloomsbury Publishing India Pvt Ltd"}
-                </span>
-              </div>
-
-              {/* Trust Badges */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-4 text-center mt-8">
-                <div className="flex flex-col items-center space-y-2">
-                  <div className="md:w-24 md:h-24 w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-orange-500 bg-orange-50/20">
-                    <ShieldCheck className="w-6 h-6 md:w-12 md:h-12" />
-                  </div>
-                  <span className="text-xs font-bold text-gray-700">Piracy-free</span>
-                </div>
-
-                <div className="flex flex-col items-center space-y-2">
-                  <div className="md:w-24 md:h-24 w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-orange-500 bg-orange-50/20">
-                    <Star className="w-6 h-6 md:w-12 md:h-12" />
-                  </div>
-                  <span className="text-xs font-bold text-gray-700">Assured Quality</span>
-                </div>
-
-                <div className="flex flex-col items-center space-y-2">
-                  <div className="md:w-24 md:h-24 w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-orange-500 bg-orange-50/20">
-                    <CreditCard className="w-6 h-6 md:w-12 md:h-12" />
-                  </div>
-                  <span className="text-xs font-bold text-gray-700">Secure Transactions</span>
-                </div>
-
-                <div className="flex flex-col items-center space-y-2">
-                  <div className="md:w-24 md:h-24 w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-orange-500 bg-orange-50/20">
-                    <Truck className="w-6 h-6 md:w-12 md:h-12" />
-                  </div>
-                  <span className="text-xs font-bold text-gray-700">Fast Delivery</span>
-                </div>
-
-                <div className="flex flex-col items-center space-y-2 col-span-2 sm:col-span-1">
-                  <div className="md:w-24 md:h-24 w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-orange-500 bg-orange-50/20">
-                    <Leaf className="w-6 h-6 md:w-12 md:h-12" />
-                  </div>
-                  <span className="text-xs font-bold text-gray-700">Sustainably Printed</span>
+                <div className="w-18 h-30 rounded-md overflow-hidden border border-gray-100 shadow-xs shrink-0 bg-gray-100">
+                  <SafeImage
+                    src={book.imageURL}
+                    alt={book.title}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
               </div>
-            </div>
+            ))}
           </div>
+        </section>
 
-          {/* Ratings & Reviews Section */}
-          <BookReviews
-            reviews={reviews}
-            bookId={numericBookId}
-            onHelpfulClick={handleHelpfulClick}
-            onReportClick={handleReportClick}
-            onSubmitReview={handleNewReviewSubmit}
-            onUpdateReview={() => fetchReviews(numericBookId)}
-            isLoading={reviewsLoading}
-          />
+        {/* ── You may also like ── */}
+        {relatedBooks.length > 0 && (
+          <section className="mt-12 pt-8 border-t border-gray-100">
+            <div className="flex items-center gap-2 mb-5">
+              <div className="w-[3.5px] h-5 rounded-full bg-[#E31E2E]" />
+              <h2 className="text-base sm:text-lg font-bold text-gray-900">
+                You may also like
+              </h2>
+            </div>
+            <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">
+              {relatedBooks.map((item) => (
+                <BookCard key={item.id} book={item} />
+              ))}
+            </div>
+          </section>
+        )}
+        </div>
+      </main>
 
-          {/* More Books By The Author */}
-          <AuthorBooks authorBooks={authorBooks} />
-        </main>
-      </div>
+      {/* Pincode Modal */}
+      <PincodeModal
+        isOpen={showPincodeModal}
+        onClose={() => setShowPincodeModal(false)}
+        pincode={pincode}
+        location={location}
+        loading={pincodeLoading}
+        error={pincodeError}
+        setError={setPincodeError}
+        onSubmit={setPincode}
+      />
+
+      {/* Write a Review Modal */}
+      {showReviewModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowReviewModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-gray-900">
+                Write a Review for {book.title}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowReviewModal(false)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleReviewSubmit} className="space-y-3.5">
+              {!user && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Your Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={reviewForm.name}
+                    onChange={(e) =>
+                      setReviewForm({ ...reviewForm, name: e.target.value })
+                    }
+                    placeholder="e.g. Ananya S."
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-[#E31E2E]"
+                  />
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Rating
+                </label>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() =>
+                        setReviewForm({ ...reviewForm, rating: num })
+                      }
+                      className="cursor-pointer p-0.5"
+                    >
+                      <Star
+                        size={20}
+                        className={
+                          num <= reviewForm.rating
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-gray-300"
+                        }
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Review
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={reviewForm.comment}
+                  onChange={(e) =>
+                    setReviewForm({ ...reviewForm, comment: e.target.value })
+                  }
+                  placeholder="Share what you liked about this book..."
+                  className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-[#E31E2E] resize-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isSubmittingReview}
+                className="w-full py-2.5 rounded-xl bg-[#6D4AFF] hover:bg-[#5B38EB] text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {isSubmittingReview ? "Submitting..." : "Submit Review"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       <Footer />
     </div>
   );

@@ -13,6 +13,7 @@ import { useAuth } from "../context/AuthContext";
 import { userApi } from "../services/user/userApi";
 import { checkoutApi } from "../services/user/checkoutApi";
 import toast from "react-hot-toast";
+import SafeImage from "../components/common/SafeImage";
 
 const Profile = () => {
   const { user, logoutUser, updateUser, openAuthModal, fetchUserProfile } = useAuth();
@@ -531,10 +532,9 @@ const Profile = () => {
                             <div className="p-5 space-y-3.5">
                               {(order.items || []).map((item) => (
                                 <div key={item.orderItemId} className="flex items-center gap-4">
-                                  <img
+                                  <SafeImage
                                     src={item.imageUrl}
                                     alt={item.bookTitle}
-                                    onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1543565521-bcf289c60034?w=80&h=100&fit=crop"; }}
                                     className="w-10 h-14 object-cover rounded-lg shadow-sm shrink-0"
                                   />
                                   <div className="flex-1 min-w-0">
